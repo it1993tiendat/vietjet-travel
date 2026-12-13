@@ -32,7 +32,7 @@
             type="email"
             id="admin-email"
             class="form-control"
-            placeholder="Nhập email quản trị Supabase"
+            placeholder="Nhập email đăng nhập"
             autocomplete="email"
             required
           />
@@ -56,12 +56,8 @@
           Đăng nhập Quản trị
         </button>
 
-        <a href="index.html" class="btn btn--ghost btn--full">← Quay lại Trang chủ khách hàng</a>
+        <a href="index.html" class="btn btn--ghost btn--full">← Quay lại Trang chủ</a>
       </form>
-
-      <div class="admin-login-hint">
-        🔒 Xác thực trực tiếp qua <strong>Supabase Auth</strong> (tài khoản &amp; mật khẩu mã hóa lưu trên backend Supabase, không lưu trong mã nguồn frontend).
-      </div>
     </div>
   </section>
 
@@ -74,7 +70,7 @@
         <img src="images/vietjet-logo.jpg" alt="Logo Vietjet" class="brand__logo" width="40" height="40" />
         <div class="brand__text" style="flex: 1;">
           <span class="brand__name" style="font-size: 1.18rem;">Vietjet Admin</span>
-          <span class="brand__tagline">SQLite Control Panel</span>
+          <span class="brand__tagline">Hệ thống Quản trị</span>
         </div>
         <button type="button" id="admin-sidebar-close-btn" class="btn btn--ghost btn--sm admin-mobile-toggle" aria-label="Đóng menu">✕</button>
       </div>
@@ -106,7 +102,7 @@
         </button>
         <button type="button" class="admin-nav-btn" data-tab="users" id="nav-btn-users">
           <span>👥</span>
-          <span>Tài khoản (Users)</span>
+          <span>Tài khoản</span>
           <span class="admin-nav-btn__count" id="nav-count-users">0</span>
         </button>
       </nav>
@@ -130,27 +126,16 @@
         </div>
 
         <div class="admin-topbar__actions">
-          <button type="button" id="admin-link-db-btn" class="btn btn--outline btn--sm">
-            🔗 Chọn file db/vietjet.db để tự ghi
+          <button type="button" id="admin-refresh-btn" class="btn btn--outline btn--sm">
+            ↻ Làm mới
           </button>
           <button type="button" id="admin-export-db-btn" class="btn btn--ghost btn--sm">
-            ⬇ Tải vietjet.db
+            ⬇ Sao lưu dữ liệu
           </button>
-          <label id="admin-import-db-label" class="btn btn--ghost btn--sm" style="cursor: pointer;">
-            ⬆ Nạp file .db
-            <input type="file" id="admin-import-db-input" accept=".db,.sqlite,.sqlite3" class="hidden" />
-          </label>
         </div>
       </header>
 
       <main class="admin-content">
-        <div class="admin-sync-banner">
-          <span id="admin-db-status">
-            <strong>🗄 Trạng thái SQLite:</strong> Đã nạp từ <code>db/vietjet.db</code> & đồng bộ trình duyệt. Chọn <strong>Liên kết file db/vietjet.db</strong> để mọi thao tác Thêm/Sửa/Xóa tự động ghi thẳng xuống ổ cứng.
-          </span>
-          <span class="badge badge--red">Sender: it93tiendat@gmail.com</span>
-        </div>
-
         <!-- TAB 1: DASHBOARD -->
         <section id="tab-dashboard" class="admin-tab-panel">
           <div class="kpi-grid" id="admin-kpi-grid"></div>
@@ -201,7 +186,7 @@
         <section id="tab-bookings" class="admin-tab-panel hidden">
           <div class="admin-panel">
             <div class="admin-panel__head">
-              <h2 class="admin-panel__title">Danh Sách Đơn Đăng Ký (bookings)</h2>
+              <h2 class="admin-panel__title">Danh Sách Đơn Đăng Ký</h2>
               <div class="admin-toolbar">
                 <input
                   type="search"
@@ -210,10 +195,10 @@
                   placeholder="Tìm mã đơn, tên khách, email, SĐT..."
                 />
                 <select id="filter-booking-email-status" class="admin-search-input" style="min-width: 170px;">
-                  <option value="">Tất cả trạng thái mail</option>
-                  <option value="sent">Đã gửi thật (sent)</option>
-                  <option value="simulated">Xem trước (simulated)</option>
-                  <option value="failed">Lỗi gửi (failed)</option>
+                  <option value="">Tất cả trạng thái</option>
+                  <option value="sent">Đã gửi email</option>
+                  <option value="simulated">Đã ghi nhận</option>
+                  <option value="failed">Gửi thất bại</option>
                 </select>
               </div>
             </div>
@@ -241,7 +226,7 @@
         <section id="tab-flights" class="admin-tab-panel hidden">
           <div class="admin-panel">
             <div class="admin-panel__head">
-              <h2 class="admin-panel__title">Quản Lý Chuyến Bay (flights)</h2>
+              <h2 class="admin-panel__title">Quản Lý Chuyến Bay</h2>
               <div class="admin-toolbar">
                 <input
                   type="search"
@@ -278,7 +263,7 @@
         <section id="tab-tours" class="admin-tab-panel hidden">
           <div class="admin-panel">
             <div class="admin-panel__head">
-              <h2 class="admin-panel__title">Quản Lý Tour Du Lịch (tours)</h2>
+              <h2 class="admin-panel__title">Quản Lý Tour Du Lịch</h2>
               <div class="admin-toolbar">
                 <input
                   type="search"
@@ -314,7 +299,7 @@
           <div class="dashboard-split">
             <div class="admin-panel">
               <div class="admin-panel__head">
-                <h2 class="admin-panel__title">Danh Sách Hãng Hàng Không (airlines)</h2>
+                <h2 class="admin-panel__title">Danh Sách Hãng Hàng Không</h2>
               </div>
               <div class="table-wrap">
                 <table class="admin-table">
@@ -357,13 +342,13 @@
             </div>
           </div>
         </section>
-        <!-- TAB 6: USERS MANAGEMENT (Admin Only via Supabase Edge Function) -->
+        <!-- TAB 6: USERS MANAGEMENT -->
         <section id="tab-users" class="admin-tab-panel hidden">
           <div class="kpi-grid" id="users-role-kpi-grid" style="margin-bottom: 20px;"></div>
 
           <div class="admin-panel">
             <div class="admin-panel__head">
-              <h2 class="admin-panel__title">Quản Lý Tài Khoản Người Dùng (Supabase Auth)</h2>
+              <h2 class="admin-panel__title">Quản Lý Tài Khoản Người Dùng</h2>
               <div class="admin-toolbar">
                 <input
                   type="search"
@@ -403,7 +388,7 @@
     </div>
   </div>
 
-  <!-- MODAL: Add / Edit User (Supabase Auth via Edge Function) -->
+  <!-- MODAL: Add / Edit User -->
   <div id="modal-user-form" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-card" style="max-width: 520px;">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
@@ -446,7 +431,7 @@
             class="form-control"
             minlength="8"
             autocomplete="new-password"
-            placeholder="Nhập mật khẩu bảo mật (lưu băm bcrypt trên Supabase)"
+            placeholder="Nhập mật khẩu (tối thiểu 8 ký tự)"
             required
           />
         </div>
@@ -461,7 +446,7 @@
     </div>
   </div>
 
-  <!-- MODAL: Change Admin Password (Supabase Auth Backend) -->
+  <!-- MODAL: Change Admin Password -->
   <div id="modal-change-password" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-card" style="max-width: 440px;">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">

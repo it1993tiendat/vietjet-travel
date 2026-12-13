@@ -85,7 +85,7 @@ export async function sendBookingConfirmationEmail({
     if (typeof window.emailjs === 'undefined') {
       return {
         status: 'failed',
-        error: 'Thư viện EmailJS chưa tải được từ CDN (kiểm tra mạng hoặc trình chặn quảng cáo).',
+        error: 'Dịch vụ gửi email hiện tạm gián đoạn.',
         from: EMAIL_CONFIG.SENDER_EMAIL,
         to: customerEmail,
         subject,
@@ -111,10 +111,10 @@ export async function sendBookingConfirmationEmail({
         bodyPreview,
       };
     } catch (err) {
-      console.error('Lỗi gửi EmailJS:', err);
+      console.error('Lỗi gửi email xác nhận:', err);
       return {
         status: 'failed',
-        error: err?.text || err?.message || 'Không thể kết nối EmailJS',
+        error: err?.text || err?.message || 'Không thể gửi email xác nhận lúc này.',
         from: EMAIL_CONFIG.SENDER_EMAIL,
         to: customerEmail,
         subject,

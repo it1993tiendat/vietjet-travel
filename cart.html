@@ -32,21 +32,6 @@
     </section>
 
     <div class="container" style="padding-bottom: 56px;">
-      <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; background: var(--color-bg-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: 12px 16px; margin-bottom: 20px; box-shadow: var(--shadow-xs);">
-        <div style="font-size: 0.86rem; color: var(--color-text-secondary);">
-          <strong>🗄 Đồng bộ SQLite:</strong>
-          <span id="db-sync-status">Đang lưu trong trình duyệt (IndexedDB). Chọn file <code>db/vietjet.db</code> để tự động ghi thẳng ra ổ cứng.</span>
-        </div>
-        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-          <button type="button" id="link-local-db-btn" class="btn btn--outline btn--sm">
-            🔗 Chọn file db/vietjet.db để tự ghi
-          </button>
-          <button type="button" id="export-db-btn" class="btn btn--ghost btn--sm">
-            ⬇ Tải file vietjet.db
-          </button>
-        </div>
-      </div>
-
       <div class="cart-layout">
         <!-- Left: Cart Items -->
         <section class="cart-panel" aria-labelledby="cart-items-heading">
@@ -62,7 +47,7 @@
           <div id="cart-items-container" class="cart-items-list">
             <div class="loading-state">
               <div class="spinner"></div>
-              <span>Đang tải giỏ hàng từ SQLite...</span>
+              <span>Đang tải giỏ hàng...</span>
             </div>
           </div>
         </section>
@@ -197,7 +182,6 @@
       <div class="email-preview-box" id="modal-email-preview"></div>
 
       <div style="display: flex; gap: 10px; justify-content: center; margin-top: 16px; flex-wrap: wrap;">
-        <button type="button" id="modal-export-db-btn" class="btn btn--outline">⬇ Tải file vietjet.db (xem SQLite)</button>
         <a href="index.html" class="btn btn--primary">Về Trang chủ</a>
         <button type="button" id="close-success-modal-btn" class="btn btn--ghost">Đóng</button>
       </div>

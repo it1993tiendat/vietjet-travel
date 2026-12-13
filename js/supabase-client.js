@@ -93,7 +93,7 @@ async function authFetch(path, { method = 'GET', body = null, bearerToken = null
       data?.msg ||
       data?.message ||
       data?.error ||
-      `Lỗi xác thực Supabase (HTTP ${res.status})`;
+      `Lỗi xác thực tài khoản (HTTP ${res.status})`;
     throw new Error(msg);
   }
   return data;
@@ -208,7 +208,7 @@ async function sbFetch(
   { method = 'GET', query = '', body = null, prefer = '', useAdminAuth = false } = {}
 ) {
   if (!isSupabaseConfigured()) {
-    throw new Error('Supabase chưa được cấu hình.');
+    throw new Error('Hệ thống dữ liệu chưa sẵn sàng.');
   }
 
   const base = SUPABASE_CONFIG.URL.replace(/\/+$/, '');
@@ -242,7 +242,7 @@ async function sbFetch(
 
   if (!res.ok) {
     const errText = await res.text().catch(() => '');
-    let msg = `Supabase HTTP ${res.status}`;
+    let msg = `Lỗi máy chủ dữ liệu (HTTP ${res.status})`;
     try {
       const parsed = JSON.parse(errText);
       msg = parsed.message || parsed.error || parsed.details || msg;
@@ -340,7 +340,7 @@ async function sbInvokeEdgeFunction(
   { method = 'GET', query = '', body = null, requireAdminAuth = true } = {}
 ) {
   if (!isSupabaseConfigured()) {
-    throw new Error('Supabase chưa được cấu hình.');
+    throw new Error('Hệ thống dữ liệu chưa sẵn sàng.');
   }
 
   const base = SUPABASE_CONFIG.URL.replace(/\/+$/, '');
@@ -378,7 +378,7 @@ async function sbInvokeEdgeFunction(
   }
 
   if (!res.ok) {
-    throw new Error(data?.error || data?.message || `Lỗi máy chủ Edge Function (HTTP ${res.status})`);
+    throw new Error(data?.error || data?.message || `Không thể xử lý yêu cầu (HTTP ${res.status})`);
   }
   return data;
 }

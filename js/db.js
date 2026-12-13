@@ -573,7 +573,7 @@ export async function initDB({ includeAdminTables = false, forceReload = false }
     try {
       if (typeof window.initSqlJs !== 'function') {
         throw new Error(
-          'Thư viện sql.js chưa được tải. Hãy kiểm tra kết nối mạng hoặc script sql-wasm.js.'
+          'Không thể tải dữ liệu hệ thống. Vui lòng kiểm tra kết nối mạng và tải lại trang.'
         );
       }
 

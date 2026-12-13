@@ -86,7 +86,7 @@ export function renderFooter() {
             <a href="flights.html">Tìm chuyến bay</a>
             <a href="tours.html">Tour du lịch nổi bật</a>
             <a href="cart.html">Giỏ hàng & Đăng ký</a>
-            <a href="admin.html">Trang Quản trị (Admin)</a>
+            <a href="admin.html">Cổng Quản trị</a>
           </div>
         </div>
 
@@ -111,8 +111,8 @@ export function renderFooter() {
       </div>
 
       <div class="footer-bottom">
-        <span>© 2026 Vietjet Travel. Website đặt vé & tour du lịch thuần HTML/CSS/JS + SQLite.</span>
-        <span>Màu chủ đạo thương hiệu #ee1d23</span>
+        <span>© 2026 Vietjet Travel. Bảo lưu mọi quyền.</span>
+        <span>Hỗ trợ đặt vé &amp; chăm sóc khách hàng 24/7</span>
       </div>
     </div>
   `;

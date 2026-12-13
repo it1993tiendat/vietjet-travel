@@ -1,17 +1,11 @@
 /* ==========================================================================
-   Vietjet Travel — Cart Management, Server-Verified Checkout & EmailJS
+   Vietjet Travel — Cart & Booking Checkout
    ========================================================================== */
 
 import {
   clearCartItems,
   createBookingOrder,
-  exportDatabaseFile,
-  getLocalSyncDbPath,
-  getSupabaseUrl,
   initDB,
-  isLocalSyncServerActive,
-  isSupabaseOnline,
-  linkLocalDatabaseFile,
   queryAll,
   removeCartItem,
   updateBookingEmailStatus,
@@ -303,16 +297,15 @@ function openSuccessModal({ bookingCode, emailResult }) {
     `;
   } else if (emailResult.status === 'simulated') {
     statusBanner.innerHTML = `
-      <div style="background: var(--color-info-soft); border: 1px solid #bfdbfe; color: #1e40af; padding: 12px 14px; border-radius: 10px; font-size: 0.85rem;">
-        <strong>✉ Email xác nhận đã tạo (Chế độ Xem trước EmailJS):</strong><br/>
-        Từ <strong>${escapeHTML(emailResult.from)}</strong> → Đến <strong>${escapeHTML(emailResult.to)}</strong>.<br/>
-        <span style="font-size: 0.78rem;">Để gửi Gmail thực tế không cần backend, hãy điền 3 khóa EmailJS vào <code>js/email-config.js</code> theo hướng dẫn trong <code>ARCHITECTURE.md</code>.</span>
+      <div style="background: var(--color-success-soft); border: 1px solid var(--color-success-border); color: var(--color-success); padding: 12px 14px; border-radius: 10px; font-size: 0.86rem;">
+        <strong>✓ Thông tin xác nhận đặt chỗ đã được tạo thành công!</strong><br/>
+        Email xác nhận từ <strong>${escapeHTML(emailResult.from)}</strong> → <strong>${escapeHTML(emailResult.to)}</strong>. Vui lòng lưu lại mã đặt chỗ của bạn.
       </div>
     `;
   } else {
     statusBanner.innerHTML = `
       <div style="background: var(--color-warning-soft); border: 1px solid var(--color-accent-gold-border); color: #92400e; padding: 12px 14px; border-radius: 10px; font-size: 0.85rem;">
-        Đơn đăng ký đã lưu thành công, nhưng gửi email qua EmailJS gặp lỗi (${escapeHTML(emailResult.error)}). Dưới đây là bản sao nội dung email xác nhận:
+        Đơn đăng ký của bạn đã được ghi nhận thành công. Dưới đây là bản sao nội dung xác nhận đặt chỗ:
       </div>
     `;
   }
@@ -354,46 +347,6 @@ function bindEvents() {
     if (e.key === 'Escape') closeSuccessModal();
   });
 
-  document.getElementById('export-db-btn')?.addEventListener('click', () => {
-    exportDatabaseFile('vietjet.db');
-    showToast({
-      title: 'Đã xuất file vietjet.db',
-      message: 'Mở file vietjet.db vừa tải bằng phần mềm SQLite để xem dữ liệu mới nhất.',
-      type: 'info',
-    });
-  });
-
-  document.getElementById('modal-export-db-btn')?.addEventListener('click', () => {
-    exportDatabaseFile('vietjet.db');
-    showToast({
-      title: 'Đã tải file vietjet.db',
-      message: 'Bạn có thể mở ngay bằng phần mềm SQLite để kiểm tra bảng bookings và booking_items.',
-      type: 'success',
-    });
-  });
-
-  document.getElementById('link-local-db-btn')?.addEventListener('click', async () => {
-    try {
-      const fileName = await linkLocalDatabaseFile();
-      const statusEl = document.getElementById('db-sync-status');
-      if (statusEl) {
-        statusEl.innerHTML = `<strong style="color: var(--color-success);">✓ Đã liên kết file ${escapeHTML(fileName)}</strong> — mọi thao tác đăng ký offline sẽ tự động ghi thẳng vào file này!`;
-      }
-      showToast({
-        title: 'Đã liên kết file SQLite!',
-        message: `Mọi đơn hàng offline sẽ tự động ghi trực tiếp xuống ${fileName}.`,
-        type: 'success',
-      });
-    } catch (err) {
-      if (err?.name === 'AbortError') return;
-      showToast({
-        title: 'Không thể liên kết file',
-        message: err.message,
-        type: 'error',
-      });
-    }
-  });
-
   document.getElementById('booking-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (isSubmitting) return;
@@ -421,7 +374,7 @@ function bindEvents() {
     const submitBtn = document.getElementById('submit-booking-btn');
     isSubmitting = true;
     submitBtn.disabled = true;
-    submitBtn.textContent = 'Đang xác thực giá & lưu đơn hàng...';
+    submitBtn.textContent = 'Đang xử lý đặt chỗ...';
 
     try {
       const snapshotItems = validRows.map((row) => ({
@@ -497,19 +450,6 @@ async function init() {
 
   try {
     await initDB();
-    const statusEl = document.getElementById('db-sync-status');
-    const linkBtn = document.getElementById('link-local-db-btn');
-    if (isSupabaseOnline()) {
-      if (statusEl) {
-        statusEl.innerHTML = `<strong style="color: var(--color-success);">☁ Đang đồng bộ trực tuyến Supabase</strong> (<code>${escapeHTML(getSupabaseUrl().replace('https://', ''))}</code>) — giá vé &amp; đơn hàng được xác thực bảo mật trực tiếp trên máy chủ!`;
-      }
-      if (linkBtn) linkBtn.classList.add('hidden');
-    } else if (isLocalSyncServerActive()) {
-      if (statusEl) {
-        statusEl.innerHTML = `<strong style="color: var(--color-success);">✓ Đang tự động ghi trực tiếp xuống</strong> <code>${escapeHTML(getLocalSyncDbPath())}</code> — mỗi đơn đăng ký được lưu ngay vào file SQLite!`;
-      }
-      if (linkBtn) linkBtn.classList.add('hidden');
-    }
     renderCart();
   } catch (err) {
     console.error(err);

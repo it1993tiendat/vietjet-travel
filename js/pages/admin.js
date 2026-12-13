@@ -1,7 +1,5 @@
 /* ==========================================================================
-   Vietjet Travel — Admin Control Panel Logic (admin.html)
-   Pure Vanilla JS + Client-Side SQLite (sql.js + db/vietjet.db)
-   Dashboard KPIs, Bookings Management, Flights CRUD, Tours CRUD, Airlines
+   Vietjet Travel — Admin Portal
    ========================================================================== */
 
 import {
@@ -11,13 +9,7 @@ import {
   deleteFlightRecord,
   deleteTourRecord,
   exportDatabaseFile,
-  getLocalSyncDbPath,
-  getSupabaseUrl,
-  importDatabaseFromFile,
   initDB,
-  isLocalSyncServerActive,
-  isSupabaseOnline,
-  linkLocalDatabaseFile,
   queryAll,
   queryOne,
   saveFlightRecord,
@@ -141,10 +133,10 @@ function closeModal(id) {
 }
 
 function renderEmailStatusBadge(status) {
-  if (status === 'sent') return '<span class="badge badge--green">✓ Đã gửi mail</span>';
-  if (status === 'simulated') return '<span class="badge badge--blue">✉ Xem trước</span>';
+  if (status === 'sent') return '<span class="badge badge--green">✓ Đã gửi</span>';
+  if (status === 'simulated') return '<span class="badge badge--blue">✓ Đã ghi nhận</span>';
   if (status === 'failed') return '<span class="badge badge--red">✕ Lỗi gửi</span>';
-  return '<span class="badge badge--neutral">Chờ gửi</span>';
+  return '<span class="badge badge--neutral">Chờ xử lý</span>';
 }
 
 /* ---------- Sidebar Counts & Navigation ---------- */
@@ -876,7 +868,7 @@ function renderUsersKpis(users) {
         <span class="kpi-card__icon">👥</span>
       </div>
       <div class="kpi-card__value">${users.length}</div>
-      <span class="kpi-card__sub">Lưu trữ bảo mật trên Supabase Auth</span>
+      <span class="kpi-card__sub">Tài khoản đang hoạt động trên hệ thống</span>
     </article>
 
     <article class="kpi-card">
@@ -1001,7 +993,7 @@ function renderUsersTable() {
         await sbAdminUpdateUser({ id, is_banned: nextBan });
         showToast({
           title: nextBan ? 'Đã khóa tài khoản' : 'Đã mở khóa tài khoản',
-          message: 'Trạng thái tài khoản đã cập nhật trực tiếp trên Supabase Auth.',
+          message: 'Trạng thái tài khoản đã được cập nhật thành công.',
           type: 'info',
         });
         await loadAndRenderUsers();
@@ -1022,7 +1014,7 @@ function renderUsersTable() {
         await sbAdminDeleteUser(id);
         showToast({
           title: 'Đã xóa tài khoản',
-          message: `${email} đã được xóa khỏi Supabase Auth.`,
+          message: `${email} đã được xóa khỏi hệ thống.`,
           type: 'info',
         });
         await loadAndRenderUsers();
@@ -1040,7 +1032,7 @@ async function loadAndRenderUsers() {
     tbody.innerHTML = `
       <tr>
         <td colspan="6" style="text-align: center; padding: 28px; color: var(--color-text-muted);">
-          Đang tải danh sách tài khoản từ Supabase Auth...
+          Đang tải danh sách tài khoản...
         </td>
       </tr>
     `;
@@ -1141,7 +1133,7 @@ function bindAdminEvents() {
       closeModal('modal-change-password');
       showToast({
         title: 'Đã đổi mật khẩu thành công!',
-        message: 'Mật khẩu mới đã được mã hóa lưu trực tiếp trên Supabase Auth.',
+        message: 'Mật khẩu mới đã được cập nhật vào hệ thống.',
         type: 'success',
       });
     } catch (err) {
@@ -1206,7 +1198,7 @@ function bindAdminEvents() {
     }
 
     submitBtn.disabled = true;
-    submitBtn.textContent = 'Đang lưu lên Supabase...';
+    submitBtn.textContent = 'Đang lưu...';
 
     try {
       if (id) {
@@ -1215,7 +1207,7 @@ function bindAdminEvents() {
         await sbAdminUpdateUser(payload);
         showToast({
           title: 'Đã cập nhật tài khoản!',
-          message: `${email} (${role}) đã lưu trên Supabase Auth.`,
+          message: `${email} (${role}) đã được cập nhật thành công.`,
           type: 'success',
         });
       } else {
@@ -1228,7 +1220,7 @@ function bindAdminEvents() {
         });
         showToast({
           title: 'Đã tạo tài khoản mới!',
-          message: `${email} (${role}) đã được tạo thành công trên Supabase Auth.`,
+          message: `${email} (${role}) đã được tạo thành công.`,
           type: 'success',
         });
       }
@@ -1294,7 +1286,7 @@ function bindAdminEvents() {
       );
       showToast({
         title: id ? 'Đã cập nhật chuyến bay!' : 'Đã thêm chuyến bay mới!',
-        message: `${flightNumber} đã lưu đồng bộ lên ${isSupabaseOnline() ? 'Supabase Online' : 'SQLite'}.`,
+        message: `Chuyến bay ${flightNumber} đã được lưu thành công.`,
         type: 'success',
       });
       closeModal('modal-flight-form');
@@ -1380,7 +1372,7 @@ function bindAdminEvents() {
       );
       showToast({
         title: id ? 'Đã cập nhật Tour!' : 'Đã thêm Tour du lịch mới!',
-        message: `${title} đã lưu lên ${isSupabaseOnline() ? 'Supabase Online' : 'SQLite'}.`,
+        message: `${title} đã được lưu thành công.`,
         type: 'success',
       });
       closeModal('modal-tour-form');
@@ -1418,48 +1410,29 @@ function bindAdminEvents() {
     }
   });
 
-  // SQLite Sync Controls
-  document.getElementById('admin-link-db-btn')?.addEventListener('click', async () => {
+  // Data Refresh & Backup Controls
+  document.getElementById('admin-refresh-btn')?.addEventListener('click', async () => {
     try {
-      const fileName = await linkLocalDatabaseFile();
-      document.getElementById('admin-db-status').innerHTML =
-        `<strong style="color: var(--color-success);">✓ Đã liên kết file ${escapeHTML(fileName)}</strong> — mọi thao tác Thêm/Sửa/Xóa sẽ tự động ghi thẳng vào file trên ổ cứng!`;
-      showToast({
-        title: 'Đã liên kết file SQLite!',
-        message: `Tự động ghi trực tiếp xuống ${fileName}.`,
-        type: 'success',
-      });
+      await initDB({ includeAdminTables: true, forceReload: true });
+      if (isAdminRole()) {
+        cachedUsersList = await sbAdminListUsers().catch(() => cachedUsersList);
+        const cnt = document.getElementById('nav-count-users');
+        if (cnt) cnt.textContent = String(cachedUsersList.length);
+      }
+      renderActiveTab();
+      showToast({ title: 'Đã làm mới dữ liệu', message: 'Dữ liệu mới nhất đã được cập nhật.', type: 'success' });
     } catch (err) {
-      if (err?.name === 'AbortError') return;
-      showToast({ title: 'Không thể liên kết file', message: err.message, type: 'error' });
+      showToast({ title: 'Không thể làm mới dữ liệu', message: err.message, type: 'error' });
     }
   });
 
   document.getElementById('admin-export-db-btn')?.addEventListener('click', () => {
-    exportDatabaseFile('vietjet.db');
+    exportDatabaseFile('vietjet-backup.db');
     showToast({
-      title: 'Đã tải file vietjet.db',
-      message: 'Mở file bằng phần mềm SQLite để kiểm tra dữ liệu mới nhất.',
+      title: 'Đã xuất bản sao lưu dữ liệu',
+      message: 'Tệp sao lưu đã được tải xuống máy của bạn.',
       type: 'info',
     });
-  });
-
-  document.getElementById('admin-import-db-input')?.addEventListener('change', async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    try {
-      await importDatabaseFromFile(file);
-      showToast({
-        title: 'Đã nạp file SQLite thành công!',
-        message: `Dữ liệu từ ${file.name} đã được đồng bộ vào website.`,
-        type: 'success',
-      });
-      renderActiveTab();
-    } catch (err) {
-      showToast({ title: 'Lỗi nạp file SQLite', message: err.message, type: 'error' });
-    } finally {
-      e.target.value = '';
-    }
   });
 }
 
@@ -1484,31 +1457,6 @@ async function enterAdminShell(adminUser) {
 
   try {
     await initDB({ includeAdminTables: true, forceReload: true });
-    const statusEl = document.getElementById('admin-db-status');
-    const linkBtn = document.getElementById('admin-link-db-btn');
-    const importLabel = document.getElementById('admin-import-db-label');
-    if (isSupabaseOnline()) {
-      const roleNote = isAdminRole() ? 'Toàn quyền Admin' : 'Quyền Nhân viên (Staff)';
-      if (statusEl) {
-        statusEl.innerHTML = `<strong style="color: var(--color-success);">☁ Đã xác thực (${roleNote}) qua Supabase Auth &amp; PostgreSQL:</strong> <code>${escapeHTML(getSupabaseUrl().replace('https://', ''))}</code>`;
-      }
-      if (linkBtn) {
-        linkBtn.textContent = '🔒 Supabase Auth + RLS';
-        linkBtn.disabled = true;
-      }
-      if (importLabel) importLabel.classList.add('hidden');
-    } else if (isLocalSyncServerActive()) {
-      if (statusEl) {
-        statusEl.innerHTML = `<strong style="color: var(--color-success);">✓ Đang tự động ghi trực tiếp xuống ổ đĩa:</strong> <code>${escapeHTML(getLocalSyncDbPath())}</code> — mọi thao tác Thêm / Sửa / Xóa sẽ lưu thẳng vào file SQLite ngay lập tức!`;
-      }
-      if (linkBtn) {
-        linkBtn.textContent = '✓ Tự động ghi db/vietjet.db';
-        linkBtn.disabled = true;
-      }
-      if (importLabel) importLabel.classList.remove('hidden');
-    } else if (importLabel) {
-      importLabel.classList.remove('hidden');
-    }
     if (isAdminRole()) {
       sbAdminListUsers()
         .then((users) => {
@@ -1521,7 +1469,7 @@ async function enterAdminShell(adminUser) {
     switchTab('dashboard');
   } catch (err) {
     console.error(err);
-    showToast({ title: 'Lỗi khởi tạo cơ sở dữ liệu', message: err.message, type: 'error' });
+    showToast({ title: 'Lỗi tải dữ liệu hệ thống', message: err.message, type: 'error' });
   }
 }
 
@@ -1539,7 +1487,7 @@ async function init() {
 
     errEl.textContent = '';
     submitBtn.disabled = true;
-    submitBtn.textContent = 'Đang xác thực với Supabase...';
+    submitBtn.textContent = 'Đang đăng nhập...';
 
     try {
       const adminUser = await sbAuthSignIn(email, password);
