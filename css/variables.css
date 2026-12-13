@@ -1,0 +1,66 @@
+/* ==========================================================================
+   Vietjet Travel — Design Tokens (CSS Custom Properties)
+   Light theme, white background, Vietjet Red #ee1d23 primary accent
+   ========================================================================== */
+
+:root {
+  /* Brand Colors */
+  --color-primary: #ee1d23;
+  --color-primary-hover: #d1151b;
+  --color-primary-active: #b51015;
+  --color-primary-soft: #fff1f2;
+  --color-primary-border: #fecdd3;
+
+  /* Secondary / Accent */
+  --color-accent-gold: #f59e0b;
+  --color-accent-gold-soft: #fffbeb;
+  --color-accent-gold-border: #fde68a;
+
+  /* Surfaces (Light & Bright Theme) */
+  --color-bg-page: #f8f9fa;
+  --color-bg-surface: #ffffff;
+  --color-bg-subtle: #f3f4f6;
+  --color-bg-muted: #f9fafb;
+
+  /* Typography Colors */
+  --color-text-primary: #111827;
+  --color-text-secondary: #4b5563;
+  --color-text-muted: #6b7280;
+  --color-text-inverse: #ffffff;
+
+  /* Borders & Shadows */
+  --color-border: #e5e7eb;
+  --color-border-strong: #d1d5db;
+  --shadow-xs: 0 1px 2px rgba(17, 24, 39, 0.04);
+  --shadow-sm: 0 2px 6px rgba(17, 24, 39, 0.06);
+  --shadow-md: 0 8px 24px rgba(17, 24, 39, 0.08);
+  --shadow-lg: 0 16px 40px rgba(17, 24, 39, 0.12);
+  --shadow-primary: 0 8px 20px rgba(238, 29, 35, 0.26);
+
+  /* Semantic Status */
+  --color-success: #16a34a;
+  --color-success-soft: #f0fdf4;
+  --color-success-border: #bbf7d0;
+  --color-warning: #d97706;
+  --color-warning-soft: #fffbeb;
+  --color-danger: #dc2626;
+  --color-danger-soft: #fef2f2;
+  --color-info: #2563eb;
+  --color-info-soft: #eff6ff;
+
+  /* Typography */
+  --font-family: 'Be Vietnam Pro', 'Segoe UI', Roboto, -apple-system, BlinkMacSystemFont, sans-serif;
+
+  /* Layout & Radius */
+  --container-max: 1240px;
+  --header-height: 74px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-pill: 9999px;
+
+  /* Transitions */
+  --transition-fast: 0.18s ease;
+  --transition-base: 0.25s ease;
+}

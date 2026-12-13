@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chuyến Bay — Vietjet Travel</title>
+  <link rel="icon" type="image/jpeg" href="images/vietjet-logo.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/variables.css" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/pages.css" />
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <main>
+    <!-- Page Header Banner -->
+    <section class="page-banner">
+      <div class="container page-banner__inner">
+        <div>
+          <nav class="breadcrumb" aria-label="Breadcrumb">
+            <a href="index.html">Trang chủ</a>
+            <span class="breadcrumb__sep">/</span>
+            <span class="breadcrumb__current">Chuyến bay</span>
+          </nav>
+          <h1 class="page-banner__title">Tìm & Chọn Chuyến Bay</h1>
+          <p class="page-banner__desc">
+            Lọc nhanh theo giá vé, hành trình, hãng hàng không, khung giờ cất cánh và hạng dịch vụ.
+          </p>
+        </div>
+        <img
+          src="images/vietjet-may-bay.jpg"
+          alt="Máy bay Vietjet trên bầu trời"
+          class="page-banner__thumb"
+        />
+      </div>
+    </section>
+
+    <div class="container" style="padding-bottom: 48px;">
+      <!-- Mini Route Search Bar -->
+      <form id="flights-mini-search" class="search-bar-mini">
+        <div class="form-group">
+          <label for="mini-from" class="form-label">Điểm xuất phát</label>
+          <select id="mini-from" class="form-control"></select>
+        </div>
+        <div class="form-group">
+          <label for="mini-to" class="form-label">Điểm đến</label>
+          <select id="mini-to" class="form-control"></select>
+        </div>
+        <div class="form-group">
+          <label for="mini-depart" class="form-label">Từ ngày cất cánh</label>
+          <input type="date" id="mini-depart" class="form-control" />
+        </div>
+        <button type="submit" class="btn btn--primary" style="height: 45px;">Cập nhật</button>
+      </form>
+
+      <button type="button" id="mobile-filter-btn" class="btn btn--outline mobile-filter-toggle">
+        ☰ Bộ lọc chuyến bay
+      </button>
+
+      <div class="listing-layout">
+        <!-- Left Filter Sidebar -->
+        <aside class="filter-sidebar" id="flights-filter-sidebar" aria-label="Bộ lọc chuyến bay">
+          <div class="filter-sidebar__header">
+            <h2 class="filter-sidebar__title">Bộ lọc</h2>
+            <button type="button" id="reset-flight-filters" class="filter-reset-btn">Xóa tất cả</button>
+          </div>
+
+          <!-- Sort Price -->
+          <div class="filter-group">
+            <h3 class="filter-group__title">Sắp xếp giá vé</h3>
+            <div class="filter-options">
+              <label class="filter-option">
+                <input type="radio" name="priceSort" value="price_asc" checked />
+                <span>Giá tăng dần (thấp → cao)</span>
+              </label>
+              <label class="filter-option">
+                <input type="radio" name="priceSort" value="price_desc" />
+                <span>Giá giảm dần (cao → thấp)</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Trip & Route Type -->
+          <div class="filter-group">
+            <h3 class="filter-group__title">Loại vé & Hành trình</h3>
+            <div class="filter-options">
+              <label class="filter-option">
+                <input type="checkbox" name="tripTypeFilter" value="round-trip" />
+                <span>Vé khứ hồi</span>
+              </label>
+              <label class="filter-option">
+                <input type="checkbox" name="tripTypeFilter" value="one-way" />
+                <span>Vé một chiều</span>
+              </label>
+              <label class="filter-option">
+                <input type="checkbox" name="routeTypeFilter" value="direct" />
+                <span>Bay thẳng</span>
+              </label>
+              <label class="filter-option">
+                <input type="checkbox" name="routeTypeFilter" value="multi-city" />
+                <span>Nhiều thành phố</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Airlines -->
+          <div class="filter-group">
+            <h3 class="filter-group__title">Hãng hàng không</h3>
+            <div class="filter-options" id="filter-airlines-list"></div>
+          </div>
+
+          <!-- Departure Time Slots -->
+          <div class="filter-group">
+            <h3 class="filter-group__title">Thời gian cất cánh (giờ)</h3>
+            <div class="filter-options">
+              <label class="filter-option">
+                <input type="checkbox" name="timeSlot" value="early" />
+                <span>Sáng sớm</span>
+                <span class="filter-option__sub">00:00 - 06:00</span>
+              </label>
+              <label class="filter-option">
+                <input type="checkbox" name="timeSlot" value="morning" />
+                <span>Buổi sáng</span>
+                <span class="filter-option__sub">06:00 - 12:00</span>
+              </label>
+              <label class="filter-option">
+                <input type="checkbox" name="timeSlot" value="afternoon" />
+                <span>Buổi chiều</span>
+                <span class="filter-option__sub">12:00 - 18:00</span>
+              </label>
+              <label class="filter-option">
+                <input type="checkbox" name="timeSlot" value="evening" />
+                <span>Buổi tối</span>
+                <span class="filter-option__sub">18:00 - 24:00</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Service Class -->
+          <div class="filter-group">
+            <h3 class="filter-group__title">Hạng dịch vụ</h3>
+            <div class="filter-options">
+              <label class="filter-option">
+                <input type="checkbox" name="serviceClass" value="economy" />
+                <span>Hạng Phổ thông</span>
+              </label>
+              <label class="filter-option">
+                <input type="checkbox" name="serviceClass" value="business" />
+                <span>Hạng Thương gia</span>
+              </label>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Right Flight Results -->
+        <section aria-label="Danh sách chuyến bay">
+          <div class="results-toolbar">
+            <p class="results-count" id="flights-count-text">Đang tải chuyến bay...</p>
+            <div class="chip-list" id="active-filter-chips"></div>
+          </div>
+
+          <div id="flights-list" class="flight-list">
+            <div class="loading-state">
+              <div class="spinner"></div>
+              <span>Đang truy vấn dữ liệu chuyến bay từ SQLite...</span>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer id="site-footer"></footer>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-wasm.js"></script>
+  <script type="module" src="js/pages/flights.js"></script>
+</body>
+</html>

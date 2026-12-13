@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" role="img" aria-label="Singapore Airlines">
+  <defs>
+    <linearGradient id="sqBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1D3263"/>
+      <stop offset="100%" stop-color="#0F1C3D"/>
+    </linearGradient>
+    <linearGradient id="sqGold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFD166"/>
+      <stop offset="100%" stop-color="#E59819"/>
+    </linearGradient>
+  </defs>
+  <rect width="120" height="120" rx="22" fill="url(#sqBg)"/>
+  <path d="M24 72 C38 48 64 28 96 24 C78 36 68 48 62 60 C72 54 84 52 94 54 C74 64 56 72 34 78 Z" fill="url(#sqGold)"/>
+  <path d="M20 78 C42 74 64 72 88 76 C66 82 44 84 22 84 Z" fill="#F5A623" opacity="0.85"/>
+  <text x="60" y="104" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="800" fill="#FFD166" letter-spacing="1.1">SINGAPORE</text>
+</svg>

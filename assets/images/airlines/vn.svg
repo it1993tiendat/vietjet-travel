@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" role="img" aria-label="Vietnam Airlines">
+  <defs>
+    <linearGradient id="vnBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#00557A"/>
+      <stop offset="100%" stop-color="#002D47"/>
+    </linearGradient>
+    <linearGradient id="vnGold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFE066"/>
+      <stop offset="100%" stop-color="#C89328"/>
+    </linearGradient>
+  </defs>
+  <rect width="120" height="120" rx="22" fill="url(#vnBg)"/>
+  <g transform="translate(60 54)">
+    <path d="M0 -28 C6 -18 9 -6 0 10 C-9 -6 -6 -18 0 -28 Z" fill="url(#vnGold)"/>
+    <path d="M-4 -20 C-18 -20 -26 -8 -18 10 C-10 4 -6 -6 -4 -20 Z" fill="url(#vnGold)" opacity="0.92"/>
+    <path d="M4 -20 C18 -20 26 -8 18 10 C10 4 6 -6 4 -20 Z" fill="url(#vnGold)" opacity="0.92"/>
+    <path d="M-12 -6 C-30 -6 -36 8 -24 18 C-14 14 -8 6 -12 -6 Z" fill="url(#vnGold)" opacity="0.82"/>
+    <path d="M12 -6 C30 -6 36 8 24 18 C14 14 8 6 12 -6 Z" fill="url(#vnGold)" opacity="0.82"/>
+  </g>
+  <text x="60" y="102" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="800" fill="#FFE066" letter-spacing="1.2">VIETNAM AIR</text>
+</svg>

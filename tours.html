@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tour Du Lịch — Vietjet Travel</title>
+  <link rel="icon" type="image/jpeg" href="images/vietjet-logo.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/variables.css" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/pages.css" />
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <main>
+    <section class="page-banner">
+      <div class="container page-banner__inner">
+        <div>
+          <nav class="breadcrumb" aria-label="Breadcrumb">
+            <a href="index.html">Trang chủ</a>
+            <span class="breadcrumb__sep">/</span>
+            <span class="breadcrumb__current">Tour du lịch</span>
+          </nav>
+          <h1 class="page-banner__title">Tour Du Lịch Trọn Gói</h1>
+          <p class="page-banner__desc">
+            Chọn lọc các tour nội địa và quốc tế kèm vé máy bay khứ hồi, khách sạn cao cấp và lịch trình hấp dẫn.
+          </p>
+        </div>
+        <img
+          src="images/vietjet-may-bay.jpg"
+          alt="Du lịch cùng Vietjet"
+          class="page-banner__thumb"
+        />
+      </div>
+    </section>
+
+    <div class="container" style="padding-bottom: 56px;">
+      <button type="button" id="mobile-tour-filter-btn" class="btn btn--outline mobile-filter-toggle">
+        ☰ Bộ lọc Tour du lịch
+      </button>
+
+      <div class="listing-layout">
+        <!-- Left Filter Sidebar -->
+        <aside class="filter-sidebar" id="tours-filter-sidebar" aria-label="Bộ lọc tour du lịch">
+          <div class="filter-sidebar__header">
+            <h2 class="filter-sidebar__title">Bộ lọc Tour</h2>
+            <button type="button" id="reset-tour-filters" class="filter-reset-btn">Xóa tất cả</button>
+          </div>
+
+          <!-- Price Sort -->
+          <div class="filter-group">
+            <h3 class="filter-group__title">Sắp xếp giá vé</h3>
+            <div class="filter-options">
+              <label class="filter-option">
+                <input type="radio" name="tourPriceSort" value="price_asc" checked />
+                <span>Giá tăng dần (thấp → cao)</span>
+              </label>
+              <label class="filter-option">
+                <input type="radio" name="tourPriceSort" value="price_desc" />
+                <span>Giá giảm dần (cao → thấp)</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Airlines -->
+          <div class="filter-group">
+            <h3 class="filter-group__title">Hãng hàng không</h3>
+            <div class="filter-options" id="tour-filter-airlines"></div>
+          </div>
+
+          <!-- Departure Time (Hour) -->
+          <div class="filter-group">
+            <h3 class="filter-group__title">Thời gian cất cánh (giờ)</h3>
+            <div class="filter-options">
+              <label class="filter-option">
+                <input type="checkbox" name="tourTimeSlot" value="early" />
+                <span>Sáng sớm</span>
+                <span class="filter-option__sub">00:00 - 06:00</span>
+              </label>
+              <label class="filter-option">
+                <input type="checkbox" name="tourTimeSlot" value="morning" />
+                <span>Buổi sáng</span>
+                <span class="filter-option__sub">06:00 - 12:00</span>
+              </label>
+              <label class="filter-option">
+                <input type="checkbox" name="tourTimeSlot" value="afternoon" />
+                <span>Buổi chiều</span>
+                <span class="filter-option__sub">12:00 - 18:00</span>
+              </label>
+              <label class="filter-option">
+                <input type="checkbox" name="tourTimeSlot" value="evening" />
+                <span>Buổi tối</span>
+                <span class="filter-option__sub">18:00 - 24:00</span>
+              </label>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Right Tour Results -->
+        <section aria-label="Danh sách tour du lịch">
+          <div class="results-toolbar">
+            <p class="results-count" id="tours-count-text">Đang tải danh sách tour...</p>
+          </div>
+
+          <div id="tours-list" class="tour-list-horizontal">
+            <div class="loading-state">
+              <div class="spinner"></div>
+              <span>Đang truy vấn tour du lịch từ SQLite...</span>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer id="site-footer"></footer>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-wasm.js"></script>
+  <script type="module" src="js/pages/tours.js"></script>
+</body>
+</html>

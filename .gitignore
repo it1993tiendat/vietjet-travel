@@ -1,0 +1,21 @@
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# SQLite temporary files
+db/.vietjet_tmp_*.db
+db/*.db-journal
+db/*.db-wal
+db/*.db-shm
+
+# Environment & secrets
+.env
+.env.local
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

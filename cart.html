@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Giỏ Hàng & Đăng Ký — Vietjet Travel</title>
+  <link rel="icon" type="image/jpeg" href="images/vietjet-logo.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/variables.css" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/pages.css" />
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <main>
+    <section class="page-banner">
+      <div class="container">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+          <a href="index.html">Trang chủ</a>
+          <span class="breadcrumb__sep">/</span>
+          <span class="breadcrumb__current">Giỏ hàng & Đăng ký</span>
+        </nav>
+        <h1 class="page-banner__title">Giỏ Hàng Của Bạn</h1>
+        <p class="page-banner__desc">
+          Kiểm tra các chuyến bay & tour du lịch đã chọn, nhập thông tin cá nhân và hoàn tất đăng ký để nhận email xác nhận từ <strong>nvhai061993@gmail.com</strong>.
+        </p>
+      </div>
+    </section>
+
+    <div class="container" style="padding-bottom: 56px;">
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; background: var(--color-bg-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: 12px 16px; margin-bottom: 20px; box-shadow: var(--shadow-xs);">
+        <div style="font-size: 0.86rem; color: var(--color-text-secondary);">
+          <strong>🗄 Đồng bộ SQLite:</strong>
+          <span id="db-sync-status">Đang lưu trong trình duyệt (IndexedDB). Chọn file <code>db/vietjet.db</code> để tự động ghi thẳng ra ổ cứng.</span>
+        </div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button type="button" id="link-local-db-btn" class="btn btn--outline btn--sm">
+            🔗 Chọn file db/vietjet.db để tự ghi
+          </button>
+          <button type="button" id="export-db-btn" class="btn btn--ghost btn--sm">
+            ⬇ Tải file vietjet.db
+          </button>
+        </div>
+      </div>
+
+      <div class="cart-layout">
+        <!-- Left: Cart Items -->
+        <section class="cart-panel" aria-labelledby="cart-items-heading">
+          <div class="cart-panel__header">
+            <h2 id="cart-items-heading" style="font-size: 1.2rem; font-weight: 800;">
+              Dịch vụ đã chọn (<span id="cart-items-count">0</span>)
+            </h2>
+            <button type="button" id="clear-cart-btn" class="btn btn--danger-outline btn--sm hidden">
+              🗑 Xóa toàn bộ giỏ hàng
+            </button>
+          </div>
+
+          <div id="cart-items-container" class="cart-items-list">
+            <div class="loading-state">
+              <div class="spinner"></div>
+              <span>Đang tải giỏ hàng từ SQLite...</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Right: Summary & Personal Info Registration Form -->
+        <aside class="cart-panel" aria-labelledby="checkout-form-heading">
+          <h2 id="checkout-form-heading" style="font-size: 1.2rem; font-weight: 800; margin-bottom: 12px;">
+            Thông Tin Cá Nhân & Đăng Ký
+          </h2>
+
+          <div class="cart-summary-row">
+            <span class="text-secondary">Tổng số dịch vụ</span>
+            <strong id="summary-item-count">0</strong>
+          </div>
+          <div class="cart-summary-row cart-summary-total">
+            <span>Tổng thanh toán</span>
+            <span class="price-text" id="summary-grand-total">0 ₫</span>
+          </div>
+
+          <form id="booking-form" class="checkout-form" novalidate>
+            <div class="form-group">
+              <label for="customer-name" class="form-label">
+                Họ và tên <span class="required">*</span>
+              </label>
+              <input
+                type="text"
+                id="customer-name"
+                name="customerName"
+                class="form-control"
+                placeholder="VD: Nguyễn Văn An"
+                required
+              />
+              <span class="form-error" id="err-customer-name"></span>
+            </div>
+
+            <div class="form-group">
+              <label for="customer-email" class="form-label">
+                Email nhận vé xác nhận <span class="required">*</span>
+              </label>
+              <input
+                type="email"
+                id="customer-email"
+                name="customerEmail"
+                class="form-control"
+                placeholder="VD: khachhang@gmail.com"
+                required
+              />
+              <span class="form-error" id="err-customer-email"></span>
+            </div>
+
+            <div class="form-group">
+              <label for="customer-phone" class="form-label">
+                Số điện thoại <span class="required">*</span>
+              </label>
+              <input
+                type="tel"
+                id="customer-phone"
+                name="customerPhone"
+                class="form-control"
+                placeholder="VD: 0912345678"
+                required
+              />
+              <span class="form-error" id="err-customer-phone"></span>
+            </div>
+
+            <div class="form-group">
+              <label for="customer-id-number" class="form-label">
+                Số CCCD / Hộ chiếu <span class="required">*</span>
+              </label>
+              <input
+                type="text"
+                id="customer-id-number"
+                name="customerIdNumber"
+                class="form-control"
+                placeholder="VD: 079095001234"
+                required
+              />
+              <span class="form-error" id="err-customer-id-number"></span>
+            </div>
+
+            <div class="form-group">
+              <label for="customer-notes" class="form-label">Ghi chú thêm (tùy chọn)</label>
+              <textarea
+                id="customer-notes"
+                name="customerNotes"
+                class="form-control"
+                rows="2"
+                placeholder="Yêu cầu suất ăn chay, ghế gần cửa sổ..."
+              ></textarea>
+            </div>
+
+            <p class="text-muted" style="font-size: 0.8rem;">
+              ✉ Sau khi nhấn <strong>Đăng ký</strong>, hệ thống sẽ xác nhận hoàn thành và gửi email từ
+              <strong>nvhai061993@gmail.com</strong> đến email của bạn.
+            </p>
+
+            <button type="submit" id="submit-booking-btn" class="btn btn--primary btn--lg btn--full" disabled>
+              Đăng ký ngay
+            </button>
+          </form>
+        </aside>
+      </div>
+    </div>
+  </main>
+
+  <!-- Completion Modal -->
+  <div id="booking-success-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-success-title">
+    <div class="modal-card">
+      <div style="text-align: center;">
+        <div style="width: 50px; height: 50px; border-radius: 50%; background: var(--color-success-soft); color: var(--color-success); font-size: 1.65rem; font-weight: 900; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 8px;">
+          ✓
+        </div>
+        <h2 id="modal-success-title" style="font-size: 1.38rem; font-weight: 900; color: var(--color-text-primary);">
+          Đăng Ký Hoàn Thành!
+        </h2>
+        <p class="text-secondary" style="margin-top: 4px; font-size: 0.9rem;">
+          Cảm ơn bạn đã đặt dịch vụ tại <strong>Vietjet Travel</strong>. Đơn đặt chỗ đã được lưu thành công.
+        </p>
+        <div style="margin: 10px auto 0; display: inline-flex; align-items: center; gap: 8px; background: var(--color-primary-soft); border: 1px solid var(--color-primary-border); padding: 6px 16px; border-radius: 999px;">
+          <span class="text-secondary" style="font-size: 0.85rem;">Mã đặt chỗ:</span>
+          <strong style="color: var(--color-primary); font-size: 1rem;" id="modal-booking-code"></strong>
+        </div>
+      </div>
+
+      <div id="modal-email-status-banner" style="margin-top: 12px;"></div>
+
+      <div class="email-preview-box" id="modal-email-preview"></div>
+
+      <div style="display: flex; gap: 10px; justify-content: center; margin-top: 16px; flex-wrap: wrap;">
+        <button type="button" id="modal-export-db-btn" class="btn btn--outline">⬇ Tải file vietjet.db (xem SQLite)</button>
+        <a href="index.html" class="btn btn--primary">Về Trang chủ</a>
+        <button type="button" id="close-success-modal-btn" class="btn btn--ghost">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <footer id="site-footer"></footer>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-wasm.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+  <script type="module" src="js/pages/cart.js"></script>
+</body>
+</html>

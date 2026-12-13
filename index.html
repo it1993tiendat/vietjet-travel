@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vietjet — Đặt Vé Máy Bay & Tour Du Lịch Trực Tuyến</title>
+  <link rel="icon" type="image/jpeg" href="images/vietjet-logo.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/variables.css" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/pages.css" />
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <main>
+    <!-- Hero Banner + Search Flight Form -->
+    <section class="hero" aria-label="Tìm kiếm chuyến bay">
+      <div class="hero__banner">
+        <img
+          src="images/vietjet-tiep-viet-1.jpg"
+          alt="Tiếp viên và máy bay Vietjet"
+          class="hero__bg-img"
+        />
+        <div class="hero__overlay" aria-hidden="true"></div>
+
+        <div class="container">
+          <div class="hero__content">
+            <span class="hero__pill">✈ Bay vui mỗi ngày cùng Vietjet</span>
+            <h1 class="hero__title">
+              Khám phá mọi điểm đến với <span>giá vé tốt nhất</span>
+            </h1>
+            <p class="hero__desc">
+              So sánh chuyến bay từ VietJet Air, Vietnam Airlines, Singapore Airlines và hàng loạt tour du lịch trọn gói chỉ trong vài giây.
+            </p>
+            <div class="hero__stats">
+              <span class="hero__stat"><span class="hero__stat-dot"></span>6+ Hãng hàng không hàng đầu</span>
+              <span class="hero__stat"><span class="hero__stat-dot"></span>Tour trọn gói chuẩn 4★ - 5★</span>
+              <span class="hero__stat"><span class="hero__stat-dot"></span>Xác nhận email tức thì</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Floating Flight Search Box -->
+      <div class="container search-box-wrapper">
+        <form id="home-flight-search-form" class="search-box" novalidate>
+          <div class="trip-type-tabs" role="radiogroup" aria-label="Loại vé máy bay">
+            <label class="trip-tab">
+              <input type="radio" name="tripType" value="round-trip" checked />
+              <span class="trip-tab__label">⇄ Vé khứ hồi</span>
+            </label>
+            <label class="trip-tab">
+              <input type="radio" name="tripType" value="one-way" />
+              <span class="trip-tab__label">→ Vé một chiều</span>
+            </label>
+          </div>
+
+          <div class="search-grid">
+            <div class="form-group">
+              <label for="search-from" class="form-label">Điểm xuất phát</label>
+              <select id="search-from" name="from" class="form-control"></select>
+            </div>
+
+            <button
+              type="button"
+              id="swap-airports-btn"
+              class="swap-btn"
+              title="Đảo ngược điểm đi và điểm đến"
+              aria-label="Đảo ngược điểm đi và điểm đến"
+            >
+              ⇄
+            </button>
+
+            <div class="form-group">
+              <label for="search-to" class="form-label">Điểm đến</label>
+              <select id="search-to" name="to" class="form-control"></select>
+            </div>
+
+            <div class="form-group">
+              <label for="search-depart" class="form-label">Ngày đi</label>
+              <input type="date" id="search-depart" name="depart" class="form-control" value="2026-12-20" />
+            </div>
+
+            <div class="form-group" id="return-date-group">
+              <label for="search-return" class="form-label">Ngày về</label>
+              <input type="date" id="search-return" name="return" class="form-control" value="2026-12-25" />
+            </div>
+
+            <button type="submit" class="btn btn--primary btn--lg">
+              Tìm Kiếm
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- Featured 8 Tours Section -->
+    <section class="section" aria-labelledby="featured-tours-heading">
+      <div class="container">
+        <div class="section__header">
+          <div>
+            <span class="section__eyebrow">Khám phá điểm đến hot</span>
+            <h2 id="featured-tours-heading" class="section__title">8 Tour Du Lịch Nổi Bật</h2>
+            <p class="section__subtitle">
+              Lịch trình hấp dẫn kèm vé máy bay, khách sạn và hướng dẫn viên chuyên nghiệp.
+            </p>
+          </div>
+          <a href="tours.html" class="section__link">Xem tất cả Tour →</a>
+        </div>
+
+        <div id="featured-tours-grid" class="tours-grid-home">
+          <div class="loading-state" style="grid-column: 1 / -1;">
+            <div class="spinner"></div>
+            <span>Đang tải danh sách tour từ SQLite...</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Partner Airlines Section -->
+    <section class="section section--white" aria-labelledby="airlines-heading">
+      <div class="container">
+        <div class="section__header">
+          <div>
+            <span class="section__eyebrow">Mạng lưới bay rộng khắp</span>
+            <h2 id="airlines-heading" class="section__title">Hãng Hàng Không Đối Tác</h2>
+            <p class="section__subtitle">
+              Chọn logo hãng bay yêu thích để xem ngay các chuyến bay đang mở bán.
+            </p>
+          </div>
+          <a href="flights.html" class="section__link">Xem tất cả Chuyến bay →</a>
+        </div>
+
+        <div id="airlines-strip" class="airlines-grid">
+          <div class="loading-state" style="grid-column: 1 / -1;">
+            <div class="spinner"></div>
+            <span>Đang tải danh sách hãng hàng không...</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="site-footer"></footer>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-wasm.js"></script>
+  <script type="module" src="js/pages/home.js"></script>
+</body>
+</html>

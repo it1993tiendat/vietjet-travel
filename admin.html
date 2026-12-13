@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quản Trị Hệ Thống — Vietjet Travel Admin</title>
+  <link rel="icon" type="image/jpeg" href="images/vietjet-logo.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/variables.css" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/pages.css" />
+  <link rel="stylesheet" href="css/admin.css" />
+</head>
+<body>
+  <!-- Admin Login Gate -->
+  <section id="admin-login-screen" class="admin-login-screen">
+    <div class="admin-login-card">
+      <div class="admin-login-brand">
+        <img src="images/vietjet-logo.jpg" alt="Logo Vietjet" />
+        <div>
+          <h1 style="font-size: 1.45rem; font-weight: 900; color: var(--color-primary);">Vietjet Admin</h1>
+          <p class="text-secondary" style="font-size: 0.88rem;">Hệ thống quản trị vé máy bay, tour & đơn đăng ký</p>
+        </div>
+      </div>
+
+      <form id="admin-login-form" style="display: flex; flex-direction: column; gap: 14px;">
+        <div class="form-group">
+          <label for="admin-username" class="form-label">Tài khoản quản trị</label>
+          <input type="text" id="admin-username" class="form-control" value="admin" required />
+        </div>
+
+        <div class="form-group">
+          <label for="admin-password" class="form-label">Mật khẩu</label>
+          <input type="password" id="admin-password" class="form-control" value="vietjet123" required />
+        </div>
+
+        <span class="form-error" id="admin-login-error"></span>
+
+        <button type="submit" class="btn btn--primary btn--lg btn--full">
+          Đăng nhập Quản trị
+        </button>
+
+        <a href="index.html" class="btn btn--ghost btn--full">← Quay lại Trang chủ khách hàng</a>
+      </form>
+
+      <div class="admin-login-hint">
+        <strong>Tài khoản demo cục bộ:</strong> <code>admin</code> / <code>vietjet123</code><br />
+        Dữ liệu kết nối trực tiếp cơ sở dữ liệu SQLite <code>db/vietjet.db</code>.
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Admin Shell -->
+  <div id="admin-shell" class="admin-shell hidden">
+    <!-- Left Sidebar -->
+    <aside class="admin-sidebar" id="admin-sidebar" aria-label="Menu quản trị">
+      <div class="admin-sidebar__brand">
+        <img src="images/vietjet-logo.jpg" alt="Logo Vietjet" class="brand__logo" width="40" height="40" />
+        <div class="brand__text">
+          <span class="brand__name" style="font-size: 1.18rem;">Vietjet Admin</span>
+          <span class="brand__tagline">SQLite Control Panel</span>
+        </div>
+      </div>
+
+      <nav class="admin-sidebar__nav">
+        <button type="button" class="admin-nav-btn is-active" data-tab="dashboard">
+          <span>📊</span>
+          <span>Tổng quan</span>
+        </button>
+        <button type="button" class="admin-nav-btn" data-tab="bookings">
+          <span>🧾</span>
+          <span>Đơn đăng ký</span>
+          <span class="admin-nav-btn__count" id="nav-count-bookings">0</span>
+        </button>
+        <button type="button" class="admin-nav-btn" data-tab="flights">
+          <span>✈</span>
+          <span>Chuyến bay</span>
+          <span class="admin-nav-btn__count" id="nav-count-flights">0</span>
+        </button>
+        <button type="button" class="admin-nav-btn" data-tab="tours">
+          <span>🗺</span>
+          <span>Tour du lịch</span>
+          <span class="admin-nav-btn__count" id="nav-count-tours">0</span>
+        </button>
+        <button type="button" class="admin-nav-btn" data-tab="airlines">
+          <span>🏢</span>
+          <span>Hãng hàng không</span>
+          <span class="admin-nav-btn__count" id="nav-count-airlines">0</span>
+        </button>
+      </nav>
+
+      <div class="admin-sidebar__footer">
+        <a href="index.html" class="btn btn--outline btn--sm btn--full">🌐 Xem Website Khách</a>
+        <button type="button" id="admin-logout-btn" class="btn btn--ghost btn--sm btn--full">🚪 Đăng xuất</button>
+      </div>
+    </aside>
+
+    <!-- Main Right Column -->
+    <div class="admin-main">
+      <header class="admin-topbar">
+        <div class="admin-topbar__left">
+          <button type="button" id="admin-mobile-menu-btn" class="btn btn--ghost btn--sm admin-mobile-toggle" aria-label="Mở menu">
+            ☰
+          </button>
+          <h1 class="admin-topbar__title" id="admin-page-title">Tổng Quan Hệ Thống</h1>
+        </div>
+
+        <div class="admin-topbar__actions">
+          <button type="button" id="admin-link-db-btn" class="btn btn--outline btn--sm">
+            🔗 Chọn file db/vietjet.db để tự ghi
+          </button>
+          <button type="button" id="admin-export-db-btn" class="btn btn--ghost btn--sm">
+            ⬇ Tải vietjet.db
+          </button>
+          <label class="btn btn--ghost btn--sm" style="cursor: pointer;">
+            ⬆ Nạp file .db
+            <input type="file" id="admin-import-db-input" accept=".db,.sqlite,.sqlite3" class="hidden" />
+          </label>
+        </div>
+      </header>
+
+      <main class="admin-content">
+        <div class="admin-sync-banner">
+          <span id="admin-db-status">
+            <strong>🗄 Trạng thái SQLite:</strong> Đã nạp từ <code>db/vietjet.db</code> & đồng bộ trình duyệt. Chọn <strong>Liên kết file db/vietjet.db</strong> để mọi thao tác Thêm/Sửa/Xóa tự động ghi thẳng xuống ổ cứng.
+          </span>
+          <span class="badge badge--red">Sender: nvhai061993@gmail.com</span>
+        </div>
+
+        <!-- TAB 1: DASHBOARD -->
+        <section id="tab-dashboard" class="admin-tab-panel">
+          <div class="kpi-grid" id="admin-kpi-grid"></div>
+
+          <div class="dashboard-split" style="margin-top: 22px;">
+            <div class="admin-panel">
+              <div class="admin-panel__head">
+                <h2 class="admin-panel__title">Đơn đăng ký mới nhất</h2>
+                <button type="button" class="btn btn--outline btn--sm" data-goto-tab="bookings">Xem tất cả →</button>
+              </div>
+              <div class="table-wrap">
+                <table class="admin-table">
+                  <thead>
+                    <tr>
+                      <th>Mã đơn</th>
+                      <th>Khách hàng</th>
+                      <th>Tổng tiền</th>
+                      <th>Trạng thái</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody id="dashboard-recent-bookings"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="admin-panel">
+              <div class="admin-panel__head">
+                <h2 class="admin-panel__title">Phân bổ theo Hãng bay</h2>
+              </div>
+              <div class="table-wrap">
+                <table class="admin-table">
+                  <thead>
+                    <tr>
+                      <th>Hãng bay</th>
+                      <th>Chuyến bay</th>
+                      <th>Tour</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dashboard-airline-stats"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: BOOKINGS -->
+        <section id="tab-bookings" class="admin-tab-panel hidden">
+          <div class="admin-panel">
+            <div class="admin-panel__head">
+              <h2 class="admin-panel__title">Danh Sách Đơn Đăng Ký (bookings)</h2>
+              <div class="admin-toolbar">
+                <input
+                  type="search"
+                  id="search-bookings-input"
+                  class="admin-search-input"
+                  placeholder="Tìm mã đơn, tên khách, email, SĐT..."
+                />
+                <select id="filter-booking-email-status" class="admin-search-input" style="min-width: 170px;">
+                  <option value="">Tất cả trạng thái mail</option>
+                  <option value="sent">Đã gửi thật (sent)</option>
+                  <option value="simulated">Xem trước (simulated)</option>
+                  <option value="failed">Lỗi gửi (failed)</option>
+                </select>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="admin-table">
+                <thead>
+                  <tr>
+                    <th>Mã đặt chỗ</th>
+                    <th>Khách hàng</th>
+                    <th>CCCD / Hộ chiếu</th>
+                    <th>Dịch vụ</th>
+                    <th>Tổng tiền</th>
+                    <th>Email</th>
+                    <th>Thời gian</th>
+                    <th>Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-bookings-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 3: FLIGHTS -->
+        <section id="tab-flights" class="admin-tab-panel hidden">
+          <div class="admin-panel">
+            <div class="admin-panel__head">
+              <h2 class="admin-panel__title">Quản Lý Chuyến Bay (flights)</h2>
+              <div class="admin-toolbar">
+                <input
+                  type="search"
+                  id="search-flights-input"
+                  class="admin-search-input"
+                  placeholder="Tìm số hiệu, hãng, SGN, HAN, máy bay..."
+                />
+                <button type="button" id="open-add-flight-btn" class="btn btn--primary btn--sm">
+                  + Thêm chuyến bay
+                </button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="admin-table">
+                <thead>
+                  <tr>
+                    <th>Số hiệu & Hãng</th>
+                    <th>Chặng bay</th>
+                    <th>Ngày & Giờ</th>
+                    <th>Hành trình</th>
+                    <th>Máy bay</th>
+                    <th>Giá Phổ thông</th>
+                    <th>Giá Thương gia</th>
+                    <th>Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-flights-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 4: TOURS -->
+        <section id="tab-tours" class="admin-tab-panel hidden">
+          <div class="admin-panel">
+            <div class="admin-panel__head">
+              <h2 class="admin-panel__title">Quản Lý Tour Du Lịch (tours)</h2>
+              <div class="admin-toolbar">
+                <input
+                  type="search"
+                  id="search-tours-input"
+                  class="admin-search-input"
+                  placeholder="Tìm tên tour, hãng du lịch, điểm đến..."
+                />
+                <button type="button" id="open-add-tour-btn" class="btn btn--primary btn--sm">
+                  + Thêm tour mới
+                </button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="admin-table">
+                <thead>
+                  <tr>
+                    <th>Tour du lịch</th>
+                    <th>Thời lượng</th>
+                    <th>Chuyến bay đi kèm</th>
+                    <th>Giá tour</th>
+                    <th>Nổi bật Trang chủ</th>
+                    <th>Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-tours-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 5: AIRLINES -->
+        <section id="tab-airlines" class="admin-tab-panel hidden">
+          <div class="dashboard-split">
+            <div class="admin-panel">
+              <div class="admin-panel__head">
+                <h2 class="admin-panel__title">Danh Sách Hãng Hàng Không (airlines)</h2>
+              </div>
+              <div class="table-wrap">
+                <table class="admin-table">
+                  <thead>
+                    <tr>
+                      <th>Logo</th>
+                      <th>Mã</th>
+                      <th>Tên hãng</th>
+                      <th>Quốc gia</th>
+                      <th>Chuyến bay</th>
+                      <th>Tour</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admin-airlines-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="admin-panel" style="padding: 20px;">
+              <h2 class="admin-panel__title" style="margin-bottom: 14px;">+ Thêm Hãng Hàng Không</h2>
+              <form id="admin-add-airline-form" style="display: flex; flex-direction: column; gap: 12px;">
+                <div class="form-group">
+                  <label class="form-label" for="airline-code">Mã hãng (2 ký tự, VD: KE)</label>
+                  <input type="text" id="airline-code" class="form-control" maxlength="4" placeholder="KE" required />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="airline-name">Tên hãng hàng không</label>
+                  <input type="text" id="airline-name" class="form-control" placeholder="Korean Air" required />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="airline-country">Quốc gia</label>
+                  <input type="text" id="airline-country" class="form-control" placeholder="Hàn Quốc" required />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="airline-logo">Đường dẫn Logo</label>
+                  <input type="text" id="airline-logo" class="form-control" value="images/vietjet-logo.jpg" required />
+                </div>
+                <button type="submit" class="btn btn--primary">Lưu hãng bay</button>
+              </form>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- MODAL: Booking Detail -->
+  <div id="modal-booking-detail" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card admin-modal-wide">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+        <h2 style="font-size: 1.25rem; font-weight: 800;">Chi Tiết Đơn Đặt Chỗ</h2>
+        <button type="button" class="btn btn--ghost btn--sm" data-close-modal="modal-booking-detail">✕ Đóng</button>
+      </div>
+      <div id="booking-detail-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: Add / Edit Flight -->
+  <div id="modal-flight-form" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card admin-modal-wide">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+        <h2 id="flight-modal-title" style="font-size: 1.22rem; font-weight: 800;">Thêm Chuyến Bay Mới</h2>
+        <button type="button" class="btn btn--ghost btn--sm" data-close-modal="modal-flight-form">✕ Đóng</button>
+      </div>
+
+      <form id="admin-flight-form" class="admin-form-grid">
+        <input type="hidden" id="f-id" />
+
+        <div class="form-group">
+          <label class="form-label" for="f-number">Số hiệu chuyến bay *</label>
+          <input type="text" id="f-number" class="form-control" placeholder="VJ888" required />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="f-airline">Hãng hàng không *</label>
+          <select id="f-airline" class="form-control" required></select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="f-origin">Điểm xuất phát *</label>
+          <select id="f-origin" class="form-control" required></select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="f-dest">Điểm đến *</label>
+          <select id="f-dest" class="form-control" required></select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="f-date">Ngày cất cánh *</label>
+          <input type="date" id="f-date" class="form-control" value="2026-12-25" required />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="f-aircraft">Loại máy bay *</label>
+          <input type="text" id="f-aircraft" class="form-control" value="Airbus A321neo" required />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="f-depart-time">Giờ cất cánh (HH:MM) *</label>
+          <input type="time" id="f-depart-time" class="form-control" value="08:00" required />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="f-arrive-time">Giờ hạ cánh (HH:MM) *</label>
+          <input type="time" id="f-arrive-time" class="form-control" value="10:10" required />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="f-duration">Thời gian bay (phút) *</label>
+          <input type="number" id="f-duration" class="form-control" min="30" value="130" required />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="f-trip-type">Loại vé *</label>
+          <select id="f-trip-type" class="form-control">
+            <option value="round-trip">Vé khứ hồi</option>
+            <option value="one-way">Vé một chiều</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="f-price-eco">Giá Hạng Phổ Thông (VND) *</label>
+          <input type="number" id="f-price-eco" class="form-control" min="100000" step="10000" value="1690000" required />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="f-price-biz">Giá Hạng Thương Gia (VND) *</label>
+          <input type="number" id="f-price-biz" class="form-control" min="100000" step="10000" value="4290000" required />
+        </div>
+
+        <div class="span-2" style="display: flex; gap: 20px; flex-wrap: wrap; padding: 6px 0;">
+          <label class="filter-option">
+            <input type="checkbox" id="f-is-direct" checked />
+            <span>Bay thẳng</span>
+          </label>
+          <label class="filter-option">
+            <input type="checkbox" id="f-is-multi" />
+            <span>Nhiều thành phố</span>
+          </label>
+          <label class="filter-option">
+            <input type="checkbox" id="f-has-biz" checked />
+            <span>Mở bán Hạng Thương Gia</span>
+          </label>
+        </div>
+
+        <div class="span-2" style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 6px;">
+          <button type="button" class="btn btn--ghost" data-close-modal="modal-flight-form">Hủy</button>
+          <button type="submit" class="btn btn--primary">Lưu chuyến bay</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Add / Edit Tour -->
+  <div id="modal-tour-form" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card admin-modal-wide">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+        <h2 id="tour-modal-title" style="font-size: 1.22rem; font-weight: 800;">Thêm Tour Du Lịch Mới</h2>
+        <button type="button" class="btn btn--ghost btn--sm" data-close-modal="modal-tour-form">✕ Đóng</button>
+      </div>
+
+      <form id="admin-tour-form" class="admin-form-grid">
+        <input type="hidden" id="t-id" />
+
+        <div class="form-group span-2">
+          <label class="form-label" for="t-title">Tên tour du lịch *</label>
+          <input type="text" id="t-title" class="form-control" placeholder="VD: Phú Quốc — Nghỉ Dưỡng 5★ & Safari" required />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="t-agency">Hãng du lịch *</label>
+          <input type="text" id="t-agency" class="form-control" value="Vietjet Holidays" required />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="t-thumb">Ảnh Thumbnail (600x400) *</label>
+          <select id="t-thumb" class="form-control">
+            <option value="assets/images/tours/tour-phu-quoc.jpg">Phú Quốc (tour-phu-quoc.jpg)</option>
+            <option value="assets/images/tours/tour-da-nang.jpg">Đà Nẵng (tour-da-nang.jpg)</option>
+            <option value="assets/images/tours/tour-singapore.jpg">Singapore (tour-singapore.jpg)</option>
+            <option value="assets/images/tours/tour-bangkok.jpg">Bangkok (tour-bangkok.jpg)</option>
+            <option value="assets/images/tours/tour-ha-long.jpg">Hạ Long (tour-ha-long.jpg)</option>
+            <option value="assets/images/tours/tour-kuala-lumpur.jpg">Kuala Lumpur (tour-kuala-lumpur.jpg)</option>
+            <option value="assets/images/tours/tour-seoul.jpg">Seoul (tour-seoul.jpg)</option>
+            <option value="assets/images/tours/tour-tokyo.jpg">Tokyo (tour-tokyo.jpg)</option>
+            <option value="assets/images/tours/tour-nha-trang.jpg">Nha Trang (tour-nha-trang.jpg)</option>
+            <option value="assets/images/tours/tour-da-lat.jpg">Đà Lạt (tour-da-lat.jpg)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="t-days">Số ngày *</label>
+          <input type="number" id="t-days" class="form-control" min="1" max="15" value="3" required />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="t-nights">Số đêm *</label>
+          <input type="number" id="t-nights" class="form-control" min="0" max="14" value="2" required />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="t-price">Giá tour (VND) *</label>
+          <input type="number" id="t-price" class="form-control" min="500000" step="10000" value="5990000" required />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="t-airline">Hãng bay đi kèm *</label>
+          <select id="t-airline" class="form-control" required></select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="t-origin">Điểm đi *</label>
+          <select id="t-origin" class="form-control" required></select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="t-dest">Điểm đến *</label>
+          <select id="t-dest" class="form-control" required></select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="t-date">Ngày cất cánh *</label>
+          <input type="date" id="t-date" class="form-control" value="2026-12-26" required />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="t-time">Giờ cất cánh *</label>
+          <input type="time" id="t-time" class="form-control" value="08:30" required />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="t-flight-dur">Thời gian bay (phút) *</label>
+          <input type="number" id="t-flight-dur" class="form-control" min="30" value="80" required />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="t-aircraft">Loại máy bay *</label>
+          <input type="text" id="t-aircraft" class="form-control" value="Airbus A321neo" required />
+        </div>
+
+        <div class="form-group span-2">
+          <label class="form-label" for="t-services">Dịch vụ bao gồm (mỗi dòng 1 mục)</label>
+          <textarea id="t-services" class="form-control" rows="3">Vé máy bay khứ hồi
+Khách sạn 4★ trung tâm
+Xe đưa đón & hướng dẫn viên</textarea>
+        </div>
+
+        <div class="form-group span-2">
+          <label class="form-label" for="t-itinerary">Lịch trình từng ngày (mỗi dòng theo định dạng: Tiêu đề | Mô tả)</label>
+          <textarea id="t-itinerary" class="form-control" rows="4">Khởi hành & Check-in khách sạn | Đáp chuyến bay, xe đón nhận phòng và tự do khám phá ẩm thực địa phương.
+Tham quan các điểm nổi bật | Khám phá trọn ngày các danh thắng nổi tiếng kèm bữa trưa đặc sản.
+Mua sắm & Trở về | Dùng buffet sáng, mua đặc sản và ra sân bay làm thủ tục bay về.</textarea>
+        </div>
+
+        <div class="span-2">
+          <label class="filter-option">
+            <input type="checkbox" id="t-featured" checked />
+            <span>Hiển thị trong mục 8 Tour nổi bật trên Trang chủ</span>
+          </label>
+        </div>
+
+        <div class="span-2" style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 6px;">
+          <button type="button" class="btn btn--ghost" data-close-modal="modal-tour-form">Hủy</button>
+          <button type="submit" class="btn btn--primary">Lưu tour du lịch</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-wasm.js"></script>
+  <script type="module" src="js/pages/admin.js"></script>
+</body>
+</html>
