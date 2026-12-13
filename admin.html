@@ -103,6 +103,11 @@
           <span>Hãng hàng không</span>
           <span class="admin-nav-btn__count" id="nav-count-airlines">0</span>
         </button>
+        <button type="button" class="admin-nav-btn" data-tab="users" id="nav-btn-users">
+          <span>👥</span>
+          <span>Tài khoản (Users)</span>
+          <span class="admin-nav-btn__count" id="nav-count-users">0</span>
+        </button>
       </nav>
 
       <div class="admin-sidebar__footer">
@@ -327,7 +332,7 @@
               </div>
             </div>
 
-            <div class="admin-panel" style="padding: 20px;">
+            <div class="admin-panel" id="admin-add-airline-panel" style="padding: 20px;">
               <h2 class="admin-panel__title" style="margin-bottom: 14px;">+ Thêm Hãng Hàng Không</h2>
               <form id="admin-add-airline-form" style="display: flex; flex-direction: column; gap: 12px;">
                 <div class="form-group">
@@ -351,7 +356,107 @@
             </div>
           </div>
         </section>
+        <!-- TAB 6: USERS MANAGEMENT (Admin Only via Supabase Edge Function) -->
+        <section id="tab-users" class="admin-tab-panel hidden">
+          <div class="kpi-grid" id="users-role-kpi-grid" style="margin-bottom: 20px;"></div>
+
+          <div class="admin-panel">
+            <div class="admin-panel__head">
+              <h2 class="admin-panel__title">Quản Lý Tài Khoản Người Dùng (Supabase Auth)</h2>
+              <div class="admin-toolbar">
+                <input
+                  type="search"
+                  id="search-users-input"
+                  class="admin-search-input"
+                  placeholder="Tìm email, họ tên, số điện thoại..."
+                />
+                <select id="filter-users-role" class="admin-search-input" style="min-width: 170px;">
+                  <option value="">Tất cả vai trò</option>
+                  <option value="admin">Quản trị viên (Admin)</option>
+                  <option value="staff">Nhân viên (Staff)</option>
+                  <option value="customer">Khách hàng (Customer)</option>
+                </select>
+                <button type="button" id="open-add-user-btn" class="btn btn--primary btn--sm">
+                  + Tạo tài khoản mới
+                </button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="admin-table">
+                <thead>
+                  <tr>
+                    <th>Tài khoản &amp; Họ tên</th>
+                    <th>Số điện thoại</th>
+                    <th>Vai trò</th>
+                    <th>Trạng thái</th>
+                    <th>Ngày tạo / Đăng nhập cuối</th>
+                    <th>Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-users-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
       </main>
+    </div>
+  </div>
+
+  <!-- MODAL: Add / Edit User (Supabase Auth via Edge Function) -->
+  <div id="modal-user-form" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card" style="max-width: 520px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+        <h2 id="user-modal-title" style="font-size: 1.2rem; font-weight: 800;">Tạo Tài Khoản Mới</h2>
+        <button type="button" class="btn btn--ghost btn--sm" data-close-modal="modal-user-form">✕ Đóng</button>
+      </div>
+
+      <form id="admin-user-form" class="admin-form-grid">
+        <input type="hidden" id="u-id" />
+
+        <div class="form-group span-2">
+          <label class="form-label" for="u-email">Email đăng nhập *</label>
+          <input type="email" id="u-email" class="form-control" placeholder="VD: nhanvien@vietjet.vn" required />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="u-fullname">Họ và tên *</label>
+          <input type="text" id="u-fullname" class="form-control" placeholder="VD: Trần Minh Anh" required />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="u-phone">Số điện thoại</label>
+          <input type="tel" id="u-phone" class="form-control" placeholder="VD: 0912345678" />
+        </div>
+
+        <div class="form-group span-2">
+          <label class="form-label" for="u-role">Vai trò phân quyền *</label>
+          <select id="u-role" class="form-control" required>
+            <option value="customer">Khách hàng (Customer) — Đặt vé &amp; tour phía khách hàng</option>
+            <option value="staff">Nhân viên (Staff) — Xem đơn đăng ký, thêm/sửa chuyến bay &amp; tour</option>
+            <option value="admin">Quản trị viên (Admin) — Toàn quyền hệ thống &amp; quản lý tài khoản</option>
+          </select>
+        </div>
+
+        <div class="form-group span-2">
+          <label class="form-label" for="u-password" id="u-password-label">Mật khẩu (tối thiểu 8 ký tự) *</label>
+          <input
+            type="password"
+            id="u-password"
+            class="form-control"
+            minlength="8"
+            autocomplete="new-password"
+            placeholder="Nhập mật khẩu bảo mật (lưu băm bcrypt trên Supabase)"
+            required
+          />
+        </div>
+
+        <span class="form-error span-2" id="u-form-error"></span>
+
+        <div class="span-2" style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 4px;">
+          <button type="button" class="btn btn--ghost" data-close-modal="modal-user-form">Hủy</button>
+          <button type="submit" id="save-user-submit-btn" class="btn btn--primary">Lưu tài khoản</button>
+        </div>
+      </form>
     </div>
   </div>
 

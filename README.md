@@ -12,7 +12,7 @@ Website lĩnh vực du lịch **Vietjet** được xây dựng bằng **HTML5, C
 | **Tour du lịch** | `tours.html` | Lọc SQLite theo giá tăng/giảm, hãng hàng không, khung giờ cất cánh |
 | **Chi tiết Tour** | `tour-detail.html` | Thông tin chuyến bay đi kèm, loại máy bay, lịch trình chi tiết từng ngày (timeline) và lưu vào Giỏ hàng |
 | **Giỏ hàng & Đăng ký** | `cart.html` | Xem/xóa từng mục hoặc xóa toàn bộ giỏ hàng, nhập thông tin cá nhân, hoàn tất đặt chỗ & gửi email xác nhận từ `nvhai061993@gmail.com` |
-| **Quản trị Admin** | `admin.html` | Xác thực qua **Supabase Auth** (JWT + RLS, không lưu user/pass ở frontend), Dashboard thống kê, quản lý Đơn đăng ký, CRUD Chuyến bay/Tour/Hãng bay, đổi mật khẩu trực tiếp trên backend |
+| **Quản trị Admin** | `admin.html` | Xác thực qua **Supabase Auth** (JWT + RLS, không lưu user/pass ở frontend), Dashboard thống kê, quản lý Đơn đăng ký, CRUD Chuyến bay/Tour/Hãng bay, **Quản lý Tài khoản 3 vai trò (`Admin`, `Staff`, `Khách hàng`)** qua Edge Function `admin-users` |
 
 ## Cách Chạy Cục Bộ (Tự Động Ghi Trực Tiếp Xuống `db/vietjet.db`)
 

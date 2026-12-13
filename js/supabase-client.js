@@ -116,19 +116,21 @@ async function authFetch(path, { method = 'GET', body = null, bearerToken = null
   return data;
 }
 
+const PORTAL_ROLES = new Set(['admin', 'staff']);
+
 export async function sbAuthSignIn(email, password) {
   const data = await authFetch('token?grant_type=password', {
     method: 'POST',
     body: { email: String(email).trim(), password: String(password) },
   });
 
-  const role = data?.user?.app_metadata?.role;
-  if (role !== 'admin') {
+  const role = data?.user?.app_metadata?.role || 'customer';
+  if (!PORTAL_ROLES.has(role)) {
     if (data?.access_token) {
       await authFetch('logout', { method: 'POST', bearerToken: data.access_token }).catch(() => {});
     }
     clearAdminSession();
-    throw new Error('Tài khoản này không được cấp quyền Quản trị (admin).');
+    throw new Error('Tài khoản Khách hàng không có quyền truy cập trang Quản trị (chỉ dành cho Admin & Staff).');
   }
 
   saveStoredAdminSession(data);
@@ -158,13 +160,14 @@ export async function sbAuthVerifyAdminSession() {
     }
   }
 
-  // Always verify token live against Supabase Auth server (handles revoked/deleted users)
+  // Always verify token live against Supabase Auth server (handles revoked/deleted/banned users)
   try {
     const user = await authFetch('user', {
       method: 'GET',
       bearerToken: stored.access_token,
     });
-    if (user?.app_metadata?.role !== 'admin') {
+    const role = user?.app_metadata?.role || 'customer';
+    if (!PORTAL_ROLES.has(role)) {
       clearAdminSession();
       return null;
     }
@@ -318,5 +321,67 @@ export async function sbRpc(fnName, params, { useAdminAuth = false } = {}) {
     method: 'POST',
     body: params,
     useAdminAuth,
+  });
+}
+
+/* ---------- Supabase Edge Function Client (Admin User Management) ---------- */
+
+async function sbInvokeEdgeFunction(fnName, { method = 'GET', query = '', body = null } = {}) {
+  const token = getActiveAccessToken();
+  if (!token) {
+    throw new Error('Phiên đăng nhập Quản trị đã hết hạn. Vui lòng đăng nhập lại.');
+  }
+
+  const base = SUPABASE_CONFIG.URL.replace(/\/+$/, '');
+  const url = `${base}/functions/v1/${fnName}${query ? `?${query}` : ''}`;
+
+  const headers = {
+    apikey: SUPABASE_CONFIG.PUBLISHABLE_KEY,
+    Authorization: `Bearer ${token}`,
+  };
+  if (body !== null) {
+    headers['Content-Type'] = 'application/json';
+  }
+
+  const res = await fetch(url, {
+    method,
+    headers,
+    body: body !== null ? JSON.stringify(body) : undefined,
+    cache: 'no-store',
+  });
+
+  const text = await res.text().catch(() => '');
+  let data = null;
+  try {
+    data = text ? JSON.parse(text) : null;
+  } catch {
+    data = null;
+  }
+
+  if (!res.ok) {
+    throw new Error(data?.error || data?.message || `Lỗi Edge Function (HTTP ${res.status})`);
+  }
+  return data;
+}
+
+export async function sbAdminListUsers() {
+  const data = await sbInvokeEdgeFunction('admin-users', { method: 'GET' });
+  return data?.users || [];
+}
+
+export async function sbAdminCreateUser(payload) {
+  const data = await sbInvokeEdgeFunction('admin-users', { method: 'POST', body: payload });
+  return data?.user;
+}
+
+export async function sbAdminUpdateUser(payload) {
+  const data = await sbInvokeEdgeFunction('admin-users', { method: 'PATCH', body: payload });
+  return data?.user;
+}
+
+export async function sbAdminDeleteUser(userId) {
+  return sbInvokeEdgeFunction('admin-users', {
+    method: 'DELETE',
+    query: `id=${encodeURIComponent(userId)}`,
   });
 }

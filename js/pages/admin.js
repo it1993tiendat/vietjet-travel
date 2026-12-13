@@ -24,6 +24,10 @@ import {
   toggleTourFeaturedStatus,
 } from '../db.js';
 import {
+  sbAdminCreateUser,
+  sbAdminDeleteUser,
+  sbAdminListUsers,
+  sbAdminUpdateUser,
   sbAuthSignIn,
   sbAuthSignOut,
   sbAuthUpdatePassword,
@@ -45,6 +49,7 @@ const TAB_TITLES = {
   flights: 'Quản Lý Chuyến Bay',
   tours: 'Quản Lý Tour Du Lịch',
   airlines: 'Quản Lý Hãng Hàng Không',
+  users: 'Quản Lý Tài Khoản & Phân Quyền',
 };
 
 const DEFAULT_ECO_SERVICES = [
@@ -64,6 +69,34 @@ const DEFAULT_BIZ_SERVICES = [
 ];
 
 let currentTab = 'dashboard';
+let currentAuthUser = null;
+let cachedUsersList = [];
+
+function getCurrentRole() {
+  return currentAuthUser?.app_metadata?.role || 'staff';
+}
+
+function isAdminRole() {
+  return getCurrentRole() === 'admin';
+}
+
+function renderRoleBadge(role) {
+  if (role === 'admin') return '<span class="badge badge--solid-red">👑 Admin</span>';
+  if (role === 'staff') return '<span class="badge badge--gold">🧑‍💼 Staff</span>';
+  return '<span class="badge badge--blue">👤 Khách hàng</span>';
+}
+
+function formatDateTimeShort(isoStr) {
+  if (!isoStr) return 'Chưa đăng nhập';
+  try {
+    const d = new Date(isoStr);
+    if (Number.isNaN(d.getTime())) return String(isoStr);
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  } catch {
+    return String(isoStr);
+  }
+}
 
 /* ---------- Helpers ---------- */
 function getAirportCity(code) {
@@ -121,6 +154,14 @@ function refreshNavCounts() {
 }
 
 function switchTab(tabName) {
+  if (tabName === 'users' && !isAdminRole()) {
+    showToast({
+      title: 'Không có quyền truy cập',
+      message: 'Chỉ tài khoản Quản trị viên (Admin) mới được quản lý danh sách người dùng.',
+      type: 'error',
+    });
+    return;
+  }
   currentTab = tabName;
   document.getElementById('admin-page-title').textContent = TAB_TITLES[tabName] || 'Quản Trị';
 
@@ -144,6 +185,7 @@ function renderActiveTab() {
   if (currentTab === 'flights') renderFlightsTable();
   if (currentTab === 'tours') renderToursTable();
   if (currentTab === 'airlines') renderAirlinesTable();
+  if (currentTab === 'users') loadAndRenderUsers();
 }
 
 /* ---------- TAB 1: DASHBOARD ---------- */
@@ -380,7 +422,11 @@ function renderBookingsTable() {
         <td>
           <div class="table-actions">
             <button type="button" class="btn btn--outline btn--sm booking-view-btn" data-id="${b.id}">Xem</button>
-            <button type="button" class="btn btn--danger-outline btn--sm booking-del-btn" data-id="${b.id}" data-code="${escapeHTML(b.booking_code)}">Xóa</button>
+            ${
+              isAdminRole()
+                ? `<button type="button" class="btn btn--danger-outline btn--sm booking-del-btn" data-id="${b.id}" data-code="${escapeHTML(b.booking_code)}">Xóa</button>`
+                : ''
+            }
           </div>
         </td>
       </tr>
@@ -525,7 +571,11 @@ function renderFlightsTable() {
         <td>
           <div class="table-actions">
             <button type="button" class="btn btn--outline btn--sm flight-edit-btn" data-id="${f.id}">Sửa</button>
-            <button type="button" class="btn btn--danger-outline btn--sm flight-del-btn" data-id="${f.id}" data-num="${escapeHTML(f.flight_number)}">Xóa</button>
+            ${
+              isAdminRole()
+                ? `<button type="button" class="btn btn--danger-outline btn--sm flight-del-btn" data-id="${f.id}" data-num="${escapeHTML(f.flight_number)}">Xóa</button>`
+                : ''
+            }
           </div>
         </td>
       </tr>
@@ -673,7 +723,11 @@ function renderToursTable() {
         <td>
           <div class="table-actions">
             <button type="button" class="btn btn--outline btn--sm tour-edit-btn" data-id="${t.id}">Sửa</button>
-            <button type="button" class="btn btn--danger-outline btn--sm tour-del-btn" data-id="${t.id}" data-title="${escapeHTML(t.title)}">Xóa</button>
+            ${
+              isAdminRole()
+                ? `<button type="button" class="btn btn--danger-outline btn--sm tour-del-btn" data-id="${t.id}" data-title="${escapeHTML(t.title)}">Xóa</button>`
+                : ''
+            }
           </div>
         </td>
       </tr>
@@ -746,6 +800,228 @@ function renderAirlinesTable() {
     `
     )
     .join('');
+}
+
+/* ---------- TAB 6: USERS MANAGEMENT (Admin Only) ---------- */
+function openUserModal(user = null) {
+  const titleEl = document.getElementById('user-modal-title');
+  const form = document.getElementById('admin-user-form');
+  const emailInput = document.getElementById('u-email');
+  const passInput = document.getElementById('u-password');
+  const passLabel = document.getElementById('u-password-label');
+  const errEl = document.getElementById('u-form-error');
+  form.reset();
+  errEl.textContent = '';
+
+  if (user) {
+    titleEl.textContent = `Cập Nhật Tài Khoản`;
+    document.getElementById('u-id').value = user.id;
+    emailInput.value = user.email;
+    emailInput.disabled = true;
+    document.getElementById('u-fullname').value = user.full_name || '';
+    document.getElementById('u-phone').value = user.phone || '';
+    document.getElementById('u-role').value = user.role || 'customer';
+    document.getElementById('u-role').disabled = user.id === currentAuthUser?.id;
+    passInput.required = false;
+    passInput.value = '';
+    passInput.placeholder = 'Để trống nếu giữ nguyên mật khẩu hiện tại';
+    passLabel.textContent = 'Đặt lại mật khẩu mới (tùy chọn, tối thiểu 8 ký tự)';
+  } else {
+    titleEl.textContent = 'Tạo Tài Khoản Mới (Admin / Staff / Khách hàng)';
+    document.getElementById('u-id').value = '';
+    emailInput.disabled = false;
+    document.getElementById('u-role').value = 'customer';
+    document.getElementById('u-role').disabled = false;
+    passInput.required = true;
+    passInput.placeholder = 'Nhập mật khẩu bảo mật (tối thiểu 8 ký tự)';
+    passLabel.textContent = 'Mật khẩu (tối thiểu 8 ký tự) *';
+  }
+
+  openModal('modal-user-form');
+}
+
+function renderUsersKpis(users) {
+  const adminCnt = users.filter((u) => u.role === 'admin').length;
+  const staffCnt = users.filter((u) => u.role === 'staff').length;
+  const custCnt = users.filter((u) => u.role === 'customer').length;
+
+  const grid = document.getElementById('users-role-kpi-grid');
+  if (!grid) return;
+
+  grid.innerHTML = `
+    <article class="kpi-card">
+      <div class="kpi-card__top">
+        <span class="kpi-card__label">Tổng tài khoản</span>
+        <span class="kpi-card__icon">👥</span>
+      </div>
+      <div class="kpi-card__value">${users.length}</div>
+      <span class="kpi-card__sub">Lưu trữ bảo mật trên Supabase Auth</span>
+    </article>
+
+    <article class="kpi-card">
+      <div class="kpi-card__top">
+        <span class="kpi-card__label">Quản trị viên (Admin)</span>
+        <span class="kpi-card__icon">👑</span>
+      </div>
+      <div class="kpi-card__value kpi-card__value--red">${adminCnt}</div>
+      <span class="kpi-card__sub">Toàn quyền dữ liệu &amp; tài khoản</span>
+    </article>
+
+    <article class="kpi-card">
+      <div class="kpi-card__top">
+        <span class="kpi-card__label">Nhân viên (Staff)</span>
+        <span class="kpi-card__icon">🧑‍💼</span>
+      </div>
+      <div class="kpi-card__value">${staffCnt}</div>
+      <span class="kpi-card__sub">Xem đơn, thêm/sửa chuyến bay &amp; tour</span>
+    </article>
+
+    <article class="kpi-card">
+      <div class="kpi-card__top">
+        <span class="kpi-card__label">Khách hàng (Customer)</span>
+        <span class="kpi-card__icon">👤</span>
+      </div>
+      <div class="kpi-card__value">${custCnt}</div>
+      <span class="kpi-card__sub">Tài khoản khách đặt vé &amp; tour</span>
+    </article>
+  `;
+}
+
+function renderUsersTable() {
+  const search = (document.getElementById('search-users-input')?.value || '').trim().toLowerCase();
+  const roleFilter = document.getElementById('filter-users-role')?.value || '';
+
+  const filtered = cachedUsersList.filter((u) => {
+    if (roleFilter && u.role !== roleFilter) return false;
+    if (search) {
+      const hay = `${u.email} ${u.full_name} ${u.phone}`.toLowerCase();
+      if (!hay.includes(search)) return false;
+    }
+    return true;
+  });
+
+  renderUsersKpis(cachedUsersList);
+  const countBadge = document.getElementById('nav-count-users');
+  if (countBadge) countBadge.textContent = String(cachedUsersList.length);
+
+  const tbody = document.getElementById('admin-users-tbody');
+  if (!tbody) return;
+
+  if (filtered.length === 0) {
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="6" style="text-align: center; padding: 32px; color: var(--color-text-muted);">
+          Không tìm thấy tài khoản nào khớp bộ lọc.
+        </td>
+      </tr>
+    `;
+    return;
+  }
+
+  tbody.innerHTML = filtered
+    .map((u) => {
+      const isSelf = u.id === currentAuthUser?.id;
+      return `
+        <tr>
+          <td>
+            <div style="font-weight: 700;">
+              ${escapeHTML(u.email)}
+              ${isSelf ? '<span class="badge badge--red" style="margin-left: 6px;">Bạn</span>' : ''}
+            </div>
+            <div class="text-muted" style="font-size: 0.8rem;">${escapeHTML(u.full_name || 'Chưa cập nhật tên')}</div>
+          </td>
+          <td>${escapeHTML(u.phone || '—')}</td>
+          <td>${renderRoleBadge(u.role)}</td>
+          <td>
+            ${
+              u.is_banned
+                ? '<span class="badge badge--red">🔒 Đã khóa</span>'
+                : '<span class="badge badge--green">✓ Hoạt động</span>'
+            }
+          </td>
+          <td style="font-size: 0.78rem; color: var(--color-text-secondary);">
+            <div>Tạo: ${formatDateTimeShort(u.created_at)}</div>
+            <div>Đăng nhập: ${formatDateTimeShort(u.last_sign_in_at)}</div>
+          </td>
+          <td>
+            <div class="table-actions">
+              <button type="button" class="btn btn--outline btn--sm user-edit-btn" data-id="${escapeHTML(u.id)}">Sửa</button>
+              ${
+                !isSelf
+                  ? `<button type="button" class="btn btn--ghost btn--sm user-ban-btn" data-id="${escapeHTML(u.id)}" data-banned="${u.is_banned ? '1' : '0'}">${u.is_banned ? 'Mở khóa' : 'Khóa'}</button>
+                     <button type="button" class="btn btn--danger-outline btn--sm user-del-btn" data-id="${escapeHTML(u.id)}" data-email="${escapeHTML(u.email)}">Xóa</button>`
+                  : ''
+              }
+            </div>
+          </td>
+        </tr>
+      `;
+    })
+    .join('');
+
+  tbody.querySelectorAll('.user-edit-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const found = cachedUsersList.find((x) => x.id === btn.getAttribute('data-id'));
+      if (found) openUserModal(found);
+    });
+  });
+
+  tbody.querySelectorAll('.user-ban-btn').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const id = btn.getAttribute('data-id');
+      const nextBan = btn.getAttribute('data-banned') !== '1';
+      try {
+        await sbAdminUpdateUser({ id, is_banned: nextBan });
+        showToast({
+          title: nextBan ? 'Đã khóa tài khoản' : 'Đã mở khóa tài khoản',
+          message: 'Trạng thái tài khoản đã cập nhật trực tiếp trên Supabase Auth.',
+          type: 'info',
+        });
+        await loadAndRenderUsers();
+      } catch (err) {
+        showToast({ title: 'Lỗi cập nhật trạng thái', message: err.message, type: 'error' });
+      }
+    });
+  });
+
+  tbody.querySelectorAll('.user-del-btn').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const id = btn.getAttribute('data-id');
+      const email = btn.getAttribute('data-email');
+      try {
+        await sbAdminDeleteUser(id);
+        showToast({
+          title: 'Đã xóa tài khoản',
+          message: `${email} đã được xóa khỏi Supabase Auth.`,
+          type: 'info',
+        });
+        await loadAndRenderUsers();
+      } catch (err) {
+        showToast({ title: 'Lỗi xóa tài khoản', message: err.message, type: 'error' });
+      }
+    });
+  });
+}
+
+async function loadAndRenderUsers() {
+  if (!isAdminRole()) return;
+  const tbody = document.getElementById('admin-users-tbody');
+  if (tbody && cachedUsersList.length === 0) {
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="6" style="text-align: center; padding: 28px; color: var(--color-text-muted);">
+          Đang tải danh sách tài khoản từ Supabase Auth...
+        </td>
+      </tr>
+    `;
+  }
+  try {
+    cachedUsersList = await sbAdminListUsers();
+    renderUsersTable();
+  } catch (err) {
+    console.error(err);
+    showToast({ title: 'Lỗi tải danh sách tài khoản', message: err.message, type: 'error' });
+  }
 }
 
 /* ---------- Event Binding ---------- */
@@ -823,10 +1099,72 @@ function bindAdminEvents() {
   document.getElementById('filter-booking-email-status')?.addEventListener('change', renderBookingsTable);
   document.getElementById('search-flights-input')?.addEventListener('input', renderFlightsTable);
   document.getElementById('search-tours-input')?.addEventListener('input', renderToursTable);
+  document.getElementById('search-users-input')?.addEventListener('input', renderUsersTable);
+  document.getElementById('filter-users-role')?.addEventListener('change', renderUsersTable);
 
   // Open add modals
   document.getElementById('open-add-flight-btn')?.addEventListener('click', () => openFlightModal(null));
   document.getElementById('open-add-tour-btn')?.addEventListener('click', () => openTourModal(null));
+  document.getElementById('open-add-user-btn')?.addEventListener('click', () => openUserModal(null));
+
+  // Submit User Form (Create / Update via Supabase Edge Function)
+  document.getElementById('admin-user-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const id = document.getElementById('u-id').value;
+    const email = document.getElementById('u-email').value.trim();
+    const fullName = document.getElementById('u-fullname').value.trim();
+    const phone = document.getElementById('u-phone').value.trim();
+    const role = document.getElementById('u-role').value;
+    const password = document.getElementById('u-password').value;
+    const errEl = document.getElementById('u-form-error');
+    const submitBtn = document.getElementById('save-user-submit-btn');
+
+    errEl.textContent = '';
+    if (!id && password.length < 8) {
+      errEl.textContent = 'Mật khẩu khi tạo mới phải có tối thiểu 8 ký tự.';
+      return;
+    }
+    if (id && password && password.length < 8) {
+      errEl.textContent = 'Mật khẩu đặt lại phải có tối thiểu 8 ký tự.';
+      return;
+    }
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Đang lưu lên Supabase...';
+
+    try {
+      if (id) {
+        const payload = { id, full_name: fullName, phone, role };
+        if (password) payload.password = password;
+        await sbAdminUpdateUser(payload);
+        showToast({
+          title: 'Đã cập nhật tài khoản!',
+          message: `${email} (${role}) đã lưu trên Supabase Auth.`,
+          type: 'success',
+        });
+      } else {
+        await sbAdminCreateUser({
+          email,
+          password,
+          full_name: fullName,
+          phone,
+          role,
+        });
+        showToast({
+          title: 'Đã tạo tài khoản mới!',
+          message: `${email} (${role}) đã được tạo thành công trên Supabase Auth.`,
+          type: 'success',
+        });
+      }
+      closeModal('modal-user-form');
+      await loadAndRenderUsers();
+    } catch (err) {
+      errEl.textContent = err.message;
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Lưu tài khoản';
+    }
+  });
 
   // Submit Flight Form (Insert / Update)
   document.getElementById('admin-flight-form')?.addEventListener('submit', async (e) => {
@@ -1033,13 +1371,22 @@ function bindAdminEvents() {
 
 /* ---------- Bootstrap & Backend Supabase Auth Gate ---------- */
 async function enterAdminShell(adminUser) {
+  currentAuthUser = adminUser;
+  const role = getCurrentRole();
+
   document.getElementById('admin-login-screen').classList.add('hidden');
   document.getElementById('admin-shell').classList.remove('hidden');
 
   const emailLabel = document.getElementById('admin-current-email');
   if (emailLabel && adminUser?.email) {
-    emailLabel.textContent = `👤 ${adminUser.email}`;
+    emailLabel.innerHTML = `${renderRoleBadge(role)}<div style="margin-top: 6px;">${escapeHTML(adminUser.email)}</div>`;
   }
+
+  // Enforce role-based UI visibility (backed by Postgres RLS + Edge Function JWT check)
+  const usersNavBtn = document.getElementById('nav-btn-users');
+  const addAirlinePanel = document.getElementById('admin-add-airline-panel');
+  if (usersNavBtn) usersNavBtn.classList.toggle('hidden', !isAdminRole());
+  if (addAirlinePanel) addAirlinePanel.classList.toggle('hidden', !isAdminRole());
 
   try {
     await initDB({ includeAdminTables: true, forceReload: true });
@@ -1049,8 +1396,9 @@ async function enterAdminShell(adminUser) {
       const localNote = isLocalSyncServerActive()
         ? ` + sao lưu local <code>${escapeHTML(getLocalSyncDbPath())}</code>`
         : '';
+      const roleNote = isAdminRole() ? 'Toàn quyền Admin' : 'Quyền Nhân viên (Staff)';
       if (statusEl) {
-        statusEl.innerHTML = `<strong style="color: var(--color-success);">☁ Đã xác thực Admin qua Supabase Auth &amp; kết nối PostgreSQL:</strong> <code>${escapeHTML(getSupabaseUrl().replace('https://', ''))}</code>${localNote}`;
+        statusEl.innerHTML = `<strong style="color: var(--color-success);">☁ Đã xác thực (${roleNote}) qua Supabase Auth &amp; PostgreSQL:</strong> <code>${escapeHTML(getSupabaseUrl().replace('https://', ''))}</code>${localNote}`;
       }
       if (linkBtn) {
         linkBtn.textContent = '🔒 Supabase Auth + RLS';
@@ -1064,6 +1412,15 @@ async function enterAdminShell(adminUser) {
         linkBtn.textContent = '✓ Tự động ghi db/vietjet.db';
         linkBtn.disabled = true;
       }
+    }
+    if (isAdminRole()) {
+      sbAdminListUsers()
+        .then((users) => {
+          cachedUsersList = users;
+          const cnt = document.getElementById('nav-count-users');
+          if (cnt) cnt.textContent = String(users.length);
+        })
+        .catch(() => {});
     }
     renderActiveTab();
   } catch (err) {
