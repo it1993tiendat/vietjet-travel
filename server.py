@@ -29,8 +29,14 @@ BLOCKED_TOP_SEGMENTS = {
     ".env",
     ".vscode",
     "supabase",
+    "supabase.txt",
     "__pycache__",
     "server.py",
+}
+BLOCKED_EXTENSIONS = {
+    ".exe", ".dll", ".bat", ".cmd", ".msi", ".scr", ".pif", ".vbs", ".vbe",
+    ".ps1", ".hta", ".jar", ".apk", ".sh", ".reg", ".lnk", ".php", ".jsp",
+    ".asp", ".aspx", ".key", ".pem", ".p12", ".env",
 }
 
 
@@ -40,6 +46,11 @@ def is_blocked_path(raw_path: str) -> bool:
     if not parts:
         return False
     if parts[0].lower() in BLOCKED_TOP_SEGMENTS:
+        return True
+    last_lower = parts[-1].lower()
+    if last_lower == "supabase.txt" or "secret" in last_lower:
+        return True
+    if Path(last_lower).suffix in BLOCKED_EXTENSIONS:
         return True
     for part in parts:
         if part.startswith(".") or part == "..":

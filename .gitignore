@@ -1,19 +1,112 @@
-# Python cache
+# ==========================================================================
+# Vietjet Travel — Git Ignore Rules (Secrets Protection + Anti-Malware)
+# ==========================================================================
+
+# 1. Local Supabase & Secret Files (NEVER push to GitHub)
+supabase.txt
+supabase*.txt
+*secret*
+*credential*
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.jks
+
+# 2. Anti-Virus / Block Executables, Scripts, Macros & Archives
+# Prevents accidental commit/upload of malware, trojans, web shells, or binaries
+*.exe
+*.dll
+*.com
+*.bat
+*.cmd
+*.msi
+*.msp
+*.scr
+*.pif
+*.cpl
+*.vbs
+*.vbe
+*.jse
+*.wsf
+*.wsh
+*.ps1
+*.psm1
+*.psd1
+*.hta
+*.jar
+*.apk
+*.ipa
+*.app
+*.dmg
+*.pkg
+*.deb
+*.rpm
+*.sh
+*.bash
+*.zsh
+*.reg
+*.lnk
+*.inf
+*.sys
+*.drv
+*.ocx
+*.bin
+*.elf
+*.so
+*.dylib
+*.iso
+*.img
+*.vhd
+*.vhdx
+*.swf
+*.php
+*.phtml
+*.phar
+*.jsp
+*.jspx
+*.asp
+*.aspx
+*.cgi
+*.pl
+*.docm
+*.dotm
+*.xlsm
+*.xltm
+*.xlsb
+*.pptm
+*.potm
+*.zip
+*.rar
+*.7z
+*.tar
+*.gz
+*.tgz
+*.bz2
+*.xz
+*.cab
+
+# 3. Python cache
 __pycache__/
 *.py[cod]
 *$py.class
 
-# SQLite temporary files
+# 4. SQLite temporary & lock files
 db/.vietjet_tmp_*.db
 db/*.db-journal
 db/*.db-wal
 db/*.db-shm
 
-# Environment & secrets
-.env
-.env.local
-
-# OS & editor files
+# 5. OS, Logs & IDE temporary files
+*.log
+*.tmp
+*.temp
+*.bak
+*.swp
+*.swo
 .DS_Store
 Thumbs.db
 desktop.ini

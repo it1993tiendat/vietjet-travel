@@ -1297,10 +1297,28 @@ export async function importDatabaseFromFile(file) {
     );
   }
   if (!file) throw new Error('Chưa chọn file SQLite.');
+
+  // Anti-malware upload guards: strict extension, size cap (20MB), and exact 16-byte SQLite header
+  const allowedExt = /\.(db|sqlite|sqlite3)$/i;
+  if (!allowedExt.test(String(file.name || ''))) {
+    throw new Error('Từ chối tệp tải lên: chỉ chấp nhận định dạng .db, .sqlite hoặc .sqlite3.');
+  }
+  const MAX_BYTES = 20 * 1024 * 1024;
+  if (file.size < 100 || file.size > MAX_BYTES) {
+    throw new Error('Kích thước tệp SQLite không hợp lệ (tối thiểu 100 bytes, tối đa 20 MB).');
+  }
+
   const buffer = await file.arrayBuffer();
   const bytes = new Uint8Array(buffer);
-  if (bytes.length < 16 || bytes[0] !== 0x53 || bytes[1] !== 0x51 || bytes[2] !== 0x4c) {
-    throw new Error('File không đúng định dạng SQLite 3 (.db / .sqlite).');
+  const SQLITE_HEADER = [
+    0x53, 0x51, 0x4c, 0x69, 0x74, 0x65, 0x20, 0x66,
+    0x6f, 0x72, 0x6d, 0x61, 0x74, 0x20, 0x33, 0x00,
+  ];
+  const validMagic =
+    bytes.length >= SQLITE_HEADER.length &&
+    SQLITE_HEADER.every((b, idx) => bytes[idx] === b);
+  if (!validMagic) {
+    throw new Error('Từ chối tệp không hợp lệ: chữ ký nhị phân không phải SQLite 3 chuẩn.');
   }
   const SQL = await window.initSqlJs({
     locateFile: (f) => `https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/${f}`,
