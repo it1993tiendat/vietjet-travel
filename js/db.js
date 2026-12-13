@@ -66,6 +66,11 @@ function computeBytesSignature(bytes) {
 }
 
 async function checkLocalSyncServer() {
+  // Only probe local server.py when running on localhost / 127.0.0.1
+  const host = window.location.hostname;
+  if (host !== 'localhost' && host !== '127.0.0.1') {
+    return false;
+  }
   try {
     const res = await fetch(`${API_HEALTH_URL}?v=${Date.now()}`, { cache: 'no-store' });
     if (!res.ok) return false;
