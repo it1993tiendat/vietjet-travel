@@ -1,6 +1,6 @@
 /* ==========================================================================
    Vietjet Travel — Shared Utilities
-   Currency formatting, date/time helpers, XSS escaping, URL query params
+   Currency formatting, date/time helpers, XSS escaping, URL sanitization
    ========================================================================== */
 
 export function escapeHTML(value) {
@@ -11,6 +11,22 @@ export function escapeHTML(value) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
+}
+
+export function sanitizeSafeUrl(url, fallback = '') {
+  if (url === null || url === undefined) return fallback;
+  const trimmed = String(url).trim();
+  if (!trimmed) return fallback;
+  // Block control chars, protocol-relative URLs, and dangerous schemes
+  if (/[\u0000-\u001F\u007F]/.test(trimmed) || trimmed.startsWith('//')) {
+    return fallback;
+  }
+  const hasScheme = /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed);
+  if (hasScheme) {
+    if (/^https?:\/\//i.test(trimmed)) return trimmed;
+    return fallback;
+  }
+  return trimmed;
 }
 
 export function formatVND(amount) {
@@ -29,14 +45,23 @@ export function formatDuration(minutes) {
 
 export function formatDateVN(isoDate) {
   if (!isoDate) return '';
-  const parts = String(isoDate).split('-');
-  if (parts.length !== 3) return isoDate;
-  return `${parts[2]}/${parts[1]}/${parts[0]}`;
+  const str = String(isoDate).trim();
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(str);
+  if (!match) return escapeHTML(str);
+  return `${match[3]}/${match[2]}/${match[1]}`;
 }
 
 export function parseJSONSafe(str, fallback = []) {
+  if (str === null || str === undefined || str === '') return fallback;
+  if (typeof str !== 'string') {
+    if (Array.isArray(fallback)) return Array.isArray(str) ? str : fallback;
+    return str;
+  }
   try {
-    return JSON.parse(str);
+    const parsed = JSON.parse(str);
+    if (parsed === null || parsed === undefined) return fallback;
+    if (Array.isArray(fallback) && !Array.isArray(parsed)) return fallback;
+    return parsed;
   } catch {
     return fallback;
   }
@@ -51,8 +76,18 @@ export function generateBookingCode() {
   const y = now.getFullYear();
   const m = String(now.getMonth() + 1).padStart(2, '0');
   const d = String(now.getDate()).padStart(2, '0');
-  const rand = Math.floor(1000 + Math.random() * 9000);
-  return `VJ-${y}${m}${d}-${rand}`;
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let suffix = '';
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    const bytes = new Uint8Array(6);
+    crypto.getRandomValues(bytes);
+    for (let i = 0; i < bytes.length; i += 1) {
+      suffix += alphabet[bytes[i] % alphabet.length];
+    }
+  } else {
+    suffix = String(Math.floor(100000 + Math.random() * 900000));
+  }
+  return `VJ-${y}${m}${d}-${suffix}`;
 }
 
 export function getTimeSlotLabel(slot) {
@@ -71,7 +106,7 @@ export function getTimeSlotSQL(columnName, slots) {
     if (slot === 'early') clauses.push(`(${columnName} >= '00:00' AND ${columnName} < '06:00')`);
     if (slot === 'morning') clauses.push(`(${columnName} >= '06:00' AND ${columnName} < '12:00')`);
     if (slot === 'afternoon') clauses.push(`(${columnName} >= '12:00' AND ${columnName} < '18:00')`);
-    if (slot === 'evening') clauses.push(`(${columnName} >= '18:00' AND ${columnName} <= '23:59')`);
+    if (slot === 'evening') clauses.push(`(${columnName} >= '18:00' AND ${columnName} < '24:00')`);
   }
   return clauses.length ? `(${clauses.join(' OR ')})` : '';
 }

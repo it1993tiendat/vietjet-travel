@@ -11,7 +11,6 @@
   <link rel="stylesheet" href="css/variables.css" />
   <link rel="stylesheet" href="css/base.css" />
   <link rel="stylesheet" href="css/components.css" />
-  <link rel="stylesheet" href="css/pages.css" />
   <link rel="stylesheet" href="css/admin.css" />
 </head>
 <body>
@@ -68,14 +67,16 @@
 
   <!-- Main Admin Shell -->
   <div id="admin-shell" class="admin-shell hidden">
+    <div id="admin-sidebar-backdrop" class="admin-sidebar-backdrop hidden"></div>
     <!-- Left Sidebar -->
     <aside class="admin-sidebar" id="admin-sidebar" aria-label="Menu quản trị">
       <div class="admin-sidebar__brand">
         <img src="images/vietjet-logo.jpg" alt="Logo Vietjet" class="brand__logo" width="40" height="40" />
-        <div class="brand__text">
+        <div class="brand__text" style="flex: 1;">
           <span class="brand__name" style="font-size: 1.18rem;">Vietjet Admin</span>
           <span class="brand__tagline">SQLite Control Panel</span>
         </div>
+        <button type="button" id="admin-sidebar-close-btn" class="btn btn--ghost btn--sm admin-mobile-toggle" aria-label="Đóng menu">✕</button>
       </div>
 
       <nav class="admin-sidebar__nav">
@@ -135,7 +136,7 @@
           <button type="button" id="admin-export-db-btn" class="btn btn--ghost btn--sm">
             ⬇ Tải vietjet.db
           </button>
-          <label class="btn btn--ghost btn--sm" style="cursor: pointer;">
+          <label id="admin-import-db-label" class="btn btn--ghost btn--sm" style="cursor: pointer;">
             ⬆ Nạp file .db
             <input type="file" id="admin-import-db-input" accept=".db,.sqlite,.sqlite3" class="hidden" />
           </label>
@@ -147,7 +148,7 @@
           <span id="admin-db-status">
             <strong>🗄 Trạng thái SQLite:</strong> Đã nạp từ <code>db/vietjet.db</code> & đồng bộ trình duyệt. Chọn <strong>Liên kết file db/vietjet.db</strong> để mọi thao tác Thêm/Sửa/Xóa tự động ghi thẳng xuống ổ cứng.
           </span>
-          <span class="badge badge--red">Sender: nvhai061993@gmail.com</span>
+          <span class="badge badge--red">Sender: it93tiendat@gmail.com</span>
         </div>
 
         <!-- TAB 1: DASHBOARD -->

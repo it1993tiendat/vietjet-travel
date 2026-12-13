@@ -3,7 +3,7 @@
    ========================================================================== */
 
 import { getCartCount } from './db.js';
-import { escapeHTML } from './utils.js';
+import { escapeHTML, sanitizeSafeUrl } from './utils.js';
 
 export function renderHeader(activePage = 'home') {
   const headerEl = document.getElementById('site-header');
@@ -103,7 +103,7 @@ export function renderFooter() {
         <div>
           <h3 class="footer-col__title">Liên hệ & Hỗ trợ</h3>
           <div class="footer-links">
-            <span>Email xác nhận: <strong>nvhai061993@gmail.com</strong></span>
+            <span>Email xác nhận: <strong>it93tiendat@gmail.com</strong></span>
             <span>Hotline đặt vé: <strong>1900 1886</strong></span>
             <span>Hỗ trợ trực tuyến 24/7</span>
           </div>
@@ -133,6 +133,7 @@ export function showToast({ title, message, type = 'success', actionHref = '', a
     document.body.appendChild(container);
   }
 
+  const safeActionHref = actionHref ? sanitizeSafeUrl(actionHref, '') : '';
   const toast = document.createElement('div');
   toast.className = `toast toast--${type}`;
   toast.innerHTML = `
@@ -140,8 +141,8 @@ export function showToast({ title, message, type = 'success', actionHref = '', a
       <div class="toast__title">${escapeHTML(title)}</div>
       <div class="toast__msg">${escapeHTML(message)}</div>
       ${
-        actionHref && actionLabel
-          ? `<div class="toast__actions"><a href="${escapeHTML(actionHref)}" class="btn btn--primary btn--sm">${escapeHTML(actionLabel)}</a></div>`
+        safeActionHref && actionLabel
+          ? `<div class="toast__actions"><a href="${escapeHTML(safeActionHref)}" class="btn btn--primary btn--sm">${escapeHTML(actionLabel)}</a></div>`
           : ''
       }
     </div>

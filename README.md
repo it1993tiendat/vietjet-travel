@@ -11,7 +11,7 @@ Website lĩnh vực du lịch **Vietjet** được xây dựng bằng **HTML5, C
 | **Chi tiết chuyến bay** | `flight-detail.html` | Thông tin hành trình, hãng bay, loại máy bay (Boeing/Airbus), chọn **Hạng Phổ Thông** / **Hạng Thương Gia**, lưu vào Giỏ hàng |
 | **Tour du lịch** | `tours.html` | Lọc SQLite theo giá tăng/giảm, hãng hàng không, khung giờ cất cánh |
 | **Chi tiết Tour** | `tour-detail.html` | Thông tin chuyến bay đi kèm, loại máy bay, lịch trình chi tiết từng ngày (timeline) và lưu vào Giỏ hàng |
-| **Giỏ hàng & Đăng ký** | `cart.html` | Xem/xóa từng mục hoặc xóa toàn bộ giỏ hàng, nhập thông tin cá nhân, hoàn tất đặt chỗ & gửi email xác nhận từ `nvhai061993@gmail.com` |
+| **Giỏ hàng & Đăng ký** | `cart.html` | Xem/xóa từng mục hoặc xóa toàn bộ giỏ hàng, nhập thông tin cá nhân, hoàn tất đặt chỗ & gửi email xác nhận từ `it93tiendat@gmail.com` |
 | **Quản trị Admin** | `admin.html` | Xác thực qua **Supabase Auth** (JWT + RLS, không lưu user/pass ở frontend), Dashboard thống kê, quản lý Đơn đăng ký, CRUD Chuyến bay/Tour/Hãng bay, **Quản lý Tài khoản 3 vai trò (`Admin`, `Staff`, `Khách hàng`)** qua Edge Function `admin-users` |
 
 ## Cách Chạy Cục Bộ (Tự Động Ghi Trực Tiếp Xuống `db/vietjet.db`)
@@ -29,7 +29,7 @@ Sau đó mở trình duyệt:
 
 ## Cấu Hình Gửi Email Thật (EmailJS)
 
-Mặc định hệ thống chạy sẵn chế độ **Xem trước Email** trong modal hoàn thành đặt chỗ. Để gửi email thật từ `nvhai061993@gmail.com` tới email khách hàng, điền 3 khóa EmailJS vào `js/email-config.js` theo hướng dẫn tại [ARCHITECTURE.md](./ARCHITECTURE.md).
+Mặc định hệ thống chạy sẵn chế độ **Xem trước Email** trong modal hoàn thành đặt chỗ. Để gửi email thật từ `it93tiendat@gmail.com` tới email khách hàng, điền 3 khóa EmailJS vào `js/email-config.js` theo hướng dẫn tại [ARCHITECTURE.md](./ARCHITECTURE.md).
 
 ## Bộ Tài Liệu Đặc Tả Dự Án (`.MD`)
 

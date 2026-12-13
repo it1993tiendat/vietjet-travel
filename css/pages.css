@@ -518,6 +518,9 @@
   overflow: hidden;
   border: 1px solid var(--color-border);
   background: var(--color-bg-muted);
+  max-width: 420px;
+  width: 100%;
+  justify-self: center;
 }
 
 .aircraft-showcase__img {
@@ -547,6 +550,10 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
   padding: 12px 14px;
+}
+
+.spec-pill--wide {
+  grid-column: span 2;
 }
 
 .spec-pill__label {
@@ -917,6 +924,8 @@
 
 .tour-flight-box__plane-img {
   width: 100%;
+  max-width: 360px;
+  margin: 0 auto;
   aspect-ratio: 558 / 358;
   border-radius: var(--radius-sm);
   object-fit: cover;
@@ -947,7 +956,7 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
   background: var(--color-bg-surface);
-  overflow: hidden;
+  overflow: visible;
 }
 
 .itinerary-item__dot {
@@ -965,6 +974,7 @@
   align-items: center;
   justify-content: center;
   box-shadow: 0 0 0 4px var(--color-bg-surface);
+  z-index: 2;
 }
 
 .itinerary-item__trigger {
@@ -976,8 +986,13 @@
   justify-content: space-between;
   gap: 12px;
   background: var(--color-bg-muted);
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
   font-weight: 700;
   color: var(--color-text-primary);
+}
+
+.itinerary-item.is-collapsed .itinerary-item__trigger {
+  border-radius: var(--radius-sm);
 }
 
 .itinerary-item__trigger:hover {
@@ -994,6 +1009,7 @@
   font-size: 0.92rem;
   color: var(--color-text-secondary);
   border-top: 1px solid var(--color-border);
+  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
 }
 
 .itinerary-item.is-collapsed .itinerary-item__content {
@@ -1241,6 +1257,10 @@
   .tours-grid-home,
   .flight-specs-grid {
     grid-template-columns: 1fr;
+  }
+
+  .spec-pill--wide {
+    grid-column: span 1;
   }
 
   .airlines-grid {

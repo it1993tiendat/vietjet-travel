@@ -3,7 +3,7 @@
    6 Airlines, 24 Flights, 10 Tours (8 Featured with 600x400 thumbnails)
    ========================================================================== */
 
-export const DB_SCHEMA_VERSION = '2026-12-13-v1';
+export const DB_SCHEMA_VERSION = '2026-12-13-v2';
 
 export const SCHEMA_SQL = `
 PRAGMA foreign_keys = ON;
@@ -85,7 +85,7 @@ CREATE TABLE IF NOT EXISTS bookings (
   customer_id_number TEXT NOT NULL,
   notes TEXT,
   total_amount INTEGER NOT NULL,
-  sender_email TEXT NOT NULL DEFAULT 'nvhai061993@gmail.com',
+  sender_email TEXT NOT NULL DEFAULT 'it93tiendat@gmail.com',
   email_status TEXT NOT NULL DEFAULT 'pending',
   created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
 );

@@ -11,6 +11,7 @@ import {
   formatVND,
   getQueryParams,
   parseJSONSafe,
+  sanitizeSafeUrl,
 } from '../utils.js';
 
 let currentTour = null;
@@ -40,7 +41,7 @@ function renderTourDetail(t) {
       <div>
         <div class="tour-hero-img-wrap">
           <img
-            src="${escapeHTML(t.thumbnail_url)}"
+            src="${escapeHTML(sanitizeSafeUrl(t.thumbnail_url, 'assets/images/tours/tour-phu-quoc.jpg'))}"
             alt="${escapeHTML(t.title)}"
             width="600"
             height="400"
@@ -57,7 +58,7 @@ function renderTourDetail(t) {
             <div>
               <div class="flight-card__airline" style="margin-bottom: 14px;">
                 <img
-                  src="${escapeHTML(t.airline_logo)}"
+                  src="${escapeHTML(sanitizeSafeUrl(t.airline_logo, 'images/vietjet-logo.jpg'))}"
                   alt="${escapeHTML(t.airline_name)}"
                   class="flight-card__logo"
                   width="44"
@@ -88,7 +89,7 @@ function renderTourDetail(t) {
                   <span class="spec-pill__label">Hãng bay</span>
                   <span class="spec-pill__value">${escapeHTML(t.airline_name)}</span>
                 </div>
-                <div class="spec-pill" style="grid-column: span 2;">
+                <div class="spec-pill spec-pill--wide">
                   <span class="spec-pill__label">Loại máy bay khai thác</span>
                   <span class="spec-pill__value">✈ ${escapeHTML(t.aircraft_type)}</span>
                 </div>
@@ -119,10 +120,10 @@ function renderTourDetail(t) {
               .map(
                 (step) => `
                 <article class="itinerary-item">
-                  <span class="itinerary-item__dot">N${step.day}</span>
+                  <span class="itinerary-item__dot">N${escapeHTML(step.day)}</span>
                   <button type="button" class="itinerary-item__trigger" aria-expanded="true">
                     <span>
-                      <span class="itinerary-item__day-label">Ngày ${step.day}:</span>
+                      <span class="itinerary-item__day-label">Ngày ${escapeHTML(step.day)}:</span>
                       ${escapeHTML(step.title)}
                     </span>
                     <span class="itinerary-chevron">▾</span>

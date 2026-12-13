@@ -1,20 +1,22 @@
 /* ==========================================================================
    Vietjet Travel — Zero-Backend Confirmation Email Service
-   Sends real email via EmailJS from nvhai061993@gmail.com to customer email,
+   Sends real email via EmailJS from it93tiendat@gmail.com to customer email,
    with automatic clean Simulation/Preview fallback if EmailJS keys are unset.
    ========================================================================== */
 
 import { EMAIL_CONFIG } from './email-config.js';
 import { formatVND } from './utils.js';
 
+let emailJsInitialized = false;
+
 function isConfigured() {
-  return (
+  return Boolean(
     EMAIL_CONFIG.PUBLIC_KEY &&
-    EMAIL_CONFIG.SERVICE_ID &&
-    EMAIL_CONFIG.TEMPLATE_ID &&
-    !EMAIL_CONFIG.PUBLIC_KEY.startsWith('YOUR_') &&
-    !EMAIL_CONFIG.SERVICE_ID.startsWith('YOUR_') &&
-    !EMAIL_CONFIG.TEMPLATE_ID.startsWith('YOUR_')
+      EMAIL_CONFIG.SERVICE_ID &&
+      EMAIL_CONFIG.TEMPLATE_ID &&
+      !EMAIL_CONFIG.PUBLIC_KEY.startsWith('YOUR_') &&
+      !EMAIL_CONFIG.SERVICE_ID.startsWith('YOUR_') &&
+      !EMAIL_CONFIG.TEMPLATE_ID.startsWith('YOUR_')
   );
 }
 
@@ -42,12 +44,13 @@ export async function sendBookingConfirmationEmail({
 }) {
   const orderSummary = buildOrderSummaryText(items);
   const formattedTotal = formatVND(totalAmount);
+  const cleanNotes = String(notes || '').trim();
 
   const subject = `[Vietjet] Xác nhận đặt chỗ thành công - Mã ${bookingCode}`;
   const bodyPreview = [
     `Xin chào ${customerName},`,
     '',
-    `Cảm ơn quý khách đã đăng ký dịch vụ tại Vietjet Travel!`,
+    'Cảm ơn quý khách đã đăng ký dịch vụ tại Vietjet Travel!',
     `Mã đặt chỗ của quý khách: ${bookingCode}`,
     '',
     'Chi tiết hành trình đã đặt:',
@@ -56,13 +59,11 @@ export async function sendBookingConfirmationEmail({
     `Tổng thanh toán: ${formattedTotal}`,
     `Số điện thoại: ${customerPhone}`,
     `CCCD/Hộ chiếu: ${customerIdNumber}`,
-    notes ? `Ghi chú: ${notes}` : '',
+    ...(cleanNotes ? [`Ghi chú: ${cleanNotes}`] : []),
     '',
     'Trân trọng,',
     `${EMAIL_CONFIG.SENDER_NAME} (${EMAIL_CONFIG.SENDER_EMAIL})`,
-  ]
-    .filter((line) => line !== null && line !== undefined)
-    .join('\n');
+  ].join('\n');
 
   const templateParams = {
     from_name: EMAIL_CONFIG.SENDER_NAME,
@@ -76,13 +77,27 @@ export async function sendBookingConfirmationEmail({
     booking_code: bookingCode,
     order_summary: orderSummary,
     total_amount: formattedTotal,
-    notes: notes || 'Không có',
+    notes: cleanNotes || 'Không có',
     subject,
   };
 
-  if (isConfigured() && typeof window.emailjs !== 'undefined') {
+  if (isConfigured()) {
+    if (typeof window.emailjs === 'undefined') {
+      return {
+        status: 'failed',
+        error: 'Thư viện EmailJS chưa tải được từ CDN (kiểm tra mạng hoặc trình chặn quảng cáo).',
+        from: EMAIL_CONFIG.SENDER_EMAIL,
+        to: customerEmail,
+        subject,
+        bodyPreview,
+      };
+    }
+
     try {
-      window.emailjs.init({ publicKey: EMAIL_CONFIG.PUBLIC_KEY });
+      if (!emailJsInitialized) {
+        window.emailjs.init({ publicKey: EMAIL_CONFIG.PUBLIC_KEY });
+        emailJsInitialized = true;
+      }
       await window.emailjs.send(
         EMAIL_CONFIG.SERVICE_ID,
         EMAIL_CONFIG.TEMPLATE_ID,

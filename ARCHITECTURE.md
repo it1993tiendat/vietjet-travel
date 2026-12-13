@@ -1,6 +1,6 @@
 # ARCHITECTURE.md — Kiến Trúc Dự Án & Tích Hợp Email Không Backend
 
-Tài liệu này mô tả cấu trúc thư mục, phân tách module JavaScript thuần, luồng điều hướng giữa các trang và cơ chế gửi email xác nhận từ **`nvhai061993@gmail.com`** khi website không có backend.
+Tài liệu này mô tả cấu trúc thư mục, phân tách module JavaScript thuần, luồng điều hướng giữa các trang và cơ chế gửi email xác nhận từ **`it93tiendat@gmail.com`** khi website không có backend.
 
 ---
 
@@ -35,7 +35,7 @@ vietjet-travel/
 │   ├── seed.js                 # SQL schema CREATE TABLE + dữ liệu mẫu (airlines, flights, tours)
 │   ├── utils.js                # Format tiền VND, format ngày/giờ, escapeHTML, đọc URL params
 │   ├── layout.js               # Render Header/Footer chung, cập nhật badge Giỏ hàng, Toast
-│   ├── email-config.js         # Cấu hình EmailJS (Sender: nvhai061993@gmail.com)
+│   ├── email-config.js         # Cấu hình EmailJS (Sender: it93tiendat@gmail.com)
 │   ├── email-service.js        # Gửi email xác nhận qua EmailJS + chế độ Preview fallback
 │   ├── pages/
 │   │   ├── home.js             # Logic Trang chủ (form tìm kiếm, 8 tour nổi bật, logo hãng)
@@ -117,30 +117,30 @@ flowchart LR
 
 ---
 
-## 4. Tích Hợp Gửi Email Không Cần Backend (`nvhai061993@gmail.com`)
+## 4. Tích Hợp Gửi Email Không Cần Backend (`it93tiendat@gmail.com`)
 
 ### 4.1. Tại sao dùng EmailJS?
-Trình duyệt không thể kết nối trực tiếp giao thức SMTP Gmail vì lý do bảo mật (CORS & lộ mật khẩu ứng dụng) khi không có backend. **EmailJS** là dịch vụ chuẩn cho ứng dụng Front-end thuần: cho phép gọi API trực tiếp từ JavaScript để gửi email thật thông qua tài khoản Gmail **`nvhai061993@gmail.com`** đã liên kết.
+Trình duyệt không thể kết nối trực tiếp giao thức SMTP Gmail vì lý do bảo mật (CORS & lộ mật khẩu ứng dụng) khi không có backend. **EmailJS** là dịch vụ chuẩn cho ứng dụng Front-end thuần: cho phép gọi API trực tiếp từ JavaScript để gửi email thật thông qua tài khoản Gmail **`it93tiendat@gmail.com`** đã liên kết.
 
 ### 4.2. Cấu hình trong `js/email-config.js`
 ```javascript
 export const EMAIL_CONFIG = {
-  SENDER_EMAIL: 'nvhai061993@gmail.com',
+  SENDER_EMAIL: 'it93tiendat@gmail.com',
   SENDER_NAME: 'Vietjet Travel',
-  // Điền 3 khóa từ tài khoản EmailJS (https://www.emailjs.com/) sau khi kết nối Gmail nvhai061993@gmail.com
+  // Điền 3 khóa từ tài khoản EmailJS (https://www.emailjs.com/) sau khi kết nối Gmail it93tiendat@gmail.com
   PUBLIC_KEY: 'YOUR_EMAILJS_PUBLIC_KEY',
   SERVICE_ID: 'YOUR_EMAILJS_SERVICE_ID',
   TEMPLATE_ID: 'YOUR_EMAILJS_TEMPLATE_ID',
 };
 ```
 
-### 4.3. Hướng Dẫn Kết Nối Gmail `nvhai061993@gmail.com` Trên EmailJS (Cho Người Dùng)
+### 4.3. Hướng Dẫn Kết Nối Gmail `it93tiendat@gmail.com` Trên EmailJS (Cho Người Dùng)
 1. Đăng ký tài khoản miễn phí tại `https://www.emailjs.com/`.
-2. Vào **Email Services → Add New Service → Gmail**, đăng nhập bằng tài khoản **`nvhai061993@gmail.com`** để lấy **`SERVICE_ID`**.
+2. Vào **Email Services → Add New Service → Gmail**, đăng nhập bằng tài khoản **`it93tiendat@gmail.com`** để lấy **`SERVICE_ID`**.
 3. Vào **Email Templates → Create New Template**, thiết lập:
    - **To Email:** `{{to_email}}`
    - **From Name:** `Vietjet Travel`
-   - **Reply To:** `nvhai061993@gmail.com`
+   - **Reply To:** `it93tiendat@gmail.com`
    - **Subject:** `[Vietjet] Xác nhận đặt chỗ thành công - Mã {{booking_code}}`
    - **Body:**
      ```text
@@ -157,14 +157,14 @@ export const EMAIL_CONFIG = {
      CCCD/Hộ chiếu: {{customer_id_number}}
 
      Trân trọng,
-     Vietjet Travel (nvhai061993@gmail.com)
+     Vietjet Travel (it93tiendat@gmail.com)
      ```
    - Lưu lại để lấy **`TEMPLATE_ID`**.
 4. Vào **Account → General** để lấy **`PUBLIC_KEY`** và dán cả 3 giá trị vào `js/email-config.js`.
 
 ### 4.4. Cơ Chế Hoạt Động & Dự Phòng Trong `js/email-service.js`
-- Nếu 3 khóa EmailJS đã được điền hợp lệ: gọi `emailjs.send(SERVICE_ID, TEMPLATE_ID, templateParams)` để gửi email **thật** từ `nvhai061993@gmail.com` tới `customer_email`, lưu `email_status = 'sent'` trong bảng `bookings`.
-- Nếu 3 khóa vẫn là placeholder (`YOUR_EMAILJS_*`): hệ thống **không báo lỗi hỏng luồng**, mà chuyển sang chế độ **Mô phỏng & Xem trước Email** (`email_status = 'simulated'`), hiển thị rõ nội dung email (`Từ: nvhai061993@gmail.com` → `Đến: <email khách hàng>`) ngay trong Modal Thông báo hoàn thành để dễ dàng kiểm thử và demo.
+- Nếu 3 khóa EmailJS đã được điền hợp lệ: gọi `emailjs.send(SERVICE_ID, TEMPLATE_ID, templateParams)` để gửi email **thật** từ `it93tiendat@gmail.com` tới `customer_email`, lưu `email_status = 'sent'` trong bảng `bookings`.
+- Nếu 3 khóa vẫn là placeholder (`YOUR_EMAILJS_*`): hệ thống **không báo lỗi hỏng luồng**, mà chuyển sang chế độ **Mô phỏng & Xem trước Email** (`email_status = 'simulated'`), hiển thị rõ nội dung email (`Từ: it93tiendat@gmail.com` → `Đến: <email khách hàng>`) ngay trong Modal Thông báo hoàn thành để dễ dàng kiểm thử và demo.
 
 ---
 

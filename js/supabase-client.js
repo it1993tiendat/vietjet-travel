@@ -1,13 +1,16 @@
 /* ==========================================================================
-   Vietjet Travel — Pure Vanilla JS Supabase Auth & PostgREST Client
-   Zero credentials in frontend: Admin authentication runs 100% on Supabase Auth
-   backend (bcrypt + signed JWT with app_metadata.role = 'admin').
+   Vietjet Travel — Pure Vanilla JS Supabase Auth, PostgREST & Edge Client
+   Zero credentials in frontend: Admin/Staff auth runs 100% on Supabase Auth
+   backend (bcrypt + signed JWT with app_metadata.role = 'admin' | 'staff').
+   Public checkouts run via hardened server-side create-booking Edge Function.
    ========================================================================== */
 
 import { SUPABASE_CONFIG } from './supabase-config.js';
 
-const SESSION_KEY = 'vietjet_cart_session_id';
 const ADMIN_AUTH_STORAGE_KEY = 'vietjet_supabase_admin_session';
+const PORTAL_ROLES = new Set(['admin', 'staff']);
+
+let refreshInFlight = null;
 
 export function isSupabaseConfigured() {
   return Boolean(
@@ -20,19 +23,6 @@ export function isSupabaseConfigured() {
 
 export function getSupabaseProjectUrl() {
   return SUPABASE_CONFIG.URL;
-}
-
-export function getCartSessionId() {
-  let sid = localStorage.getItem(SESSION_KEY);
-  if (!sid || sid.length < 8) {
-    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-      sid = `vj-${crypto.randomUUID()}`;
-    } else {
-      sid = `vj-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-    }
-    localStorage.setItem(SESSION_KEY, sid);
-  }
-  return sid;
 }
 
 /* ---------- Supabase Auth Session Helpers (Backend-Verified JWT) ---------- */
@@ -68,13 +58,6 @@ function saveStoredAdminSession(session) {
 
 export function clearAdminSession() {
   sessionStorage.removeItem(ADMIN_AUTH_STORAGE_KEY);
-}
-
-function getActiveAccessToken() {
-  const s = readStoredAdminSession();
-  if (!s || !s.access_token) return null;
-  if (s.expires_at_ms && Date.now() > s.expires_at_ms - 15000) return null;
-  return s.access_token;
 }
 
 async function authFetch(path, { method = 'GET', body = null, bearerToken = null } = {}) {
@@ -116,7 +99,40 @@ async function authFetch(path, { method = 'GET', body = null, bearerToken = null
   return data;
 }
 
-const PORTAL_ROLES = new Set(['admin', 'staff']);
+async function ensureValidAccessToken() {
+  const stored = readStoredAdminSession();
+  if (!stored || !stored.access_token) return null;
+
+  // Token still fresh (> 45s remaining)
+  if (!stored.expires_at_ms || Date.now() < stored.expires_at_ms - 45000) {
+    return stored.access_token;
+  }
+
+  if (!stored.refresh_token) {
+    clearAdminSession();
+    return null;
+  }
+
+  if (!refreshInFlight) {
+    refreshInFlight = (async () => {
+      try {
+        const refreshed = await authFetch('token?grant_type=refresh_token', {
+          method: 'POST',
+          body: { refresh_token: stored.refresh_token },
+        });
+        saveStoredAdminSession(refreshed);
+        return refreshed.access_token || null;
+      } catch {
+        clearAdminSession();
+        return null;
+      } finally {
+        refreshInFlight = null;
+      }
+    })();
+  }
+
+  return refreshInFlight;
+}
 
 export async function sbAuthSignIn(email, password) {
   const data = await authFetch('token?grant_type=password', {
@@ -130,7 +146,9 @@ export async function sbAuthSignIn(email, password) {
       await authFetch('logout', { method: 'POST', bearerToken: data.access_token }).catch(() => {});
     }
     clearAdminSession();
-    throw new Error('Tài khoản Khách hàng không có quyền truy cập trang Quản trị (chỉ dành cho Admin & Staff).');
+    throw new Error(
+      'Tài khoản Khách hàng không có quyền truy cập trang Quản trị (chỉ dành cho Admin & Staff).'
+    );
   }
 
   saveStoredAdminSession(data);
@@ -138,33 +156,14 @@ export async function sbAuthSignIn(email, password) {
 }
 
 export async function sbAuthVerifyAdminSession() {
-  let stored = readStoredAdminSession();
-  if (!stored || !stored.access_token) return null;
-
-  // Refresh JWT if expired or within 60 seconds of expiry
-  if (stored.expires_at_ms && Date.now() >= stored.expires_at_ms - 60000) {
-    if (!stored.refresh_token) {
-      clearAdminSession();
-      return null;
-    }
-    try {
-      const refreshed = await authFetch('token?grant_type=refresh_token', {
-        method: 'POST',
-        body: { refresh_token: stored.refresh_token },
-      });
-      saveStoredAdminSession(refreshed);
-      stored = readStoredAdminSession();
-    } catch {
-      clearAdminSession();
-      return null;
-    }
-  }
+  const token = await ensureValidAccessToken();
+  if (!token) return null;
 
   // Always verify token live against Supabase Auth server (handles revoked/deleted/banned users)
   try {
     const user = await authFetch('user', {
       method: 'GET',
-      bearerToken: stored.access_token,
+      bearerToken: token,
     });
     const role = user?.app_metadata?.role || 'customer';
     if (!PORTAL_ROLES.has(role)) {
@@ -179,9 +178,9 @@ export async function sbAuthVerifyAdminSession() {
 }
 
 export async function sbAuthUpdatePassword(newPassword) {
-  const token = getActiveAccessToken();
+  const token = await ensureValidAccessToken();
   if (!token) {
-    throw new Error('Phiên đăng nhập Admin đã hết hạn. Vui lòng đăng nhập lại.');
+    throw new Error('Phiên đăng nhập Quản trị đã hết hạn. Vui lòng đăng nhập lại.');
   }
   if (!newPassword || String(newPassword).length < 8) {
     throw new Error('Mật khẩu mới phải có tối thiểu 8 ký tự.');
@@ -194,7 +193,8 @@ export async function sbAuthUpdatePassword(newPassword) {
 }
 
 export async function sbAuthSignOut() {
-  const token = getActiveAccessToken();
+  const stored = readStoredAdminSession();
+  const token = (await ensureValidAccessToken()) || stored?.access_token || null;
   if (token) {
     await authFetch('logout', { method: 'POST', bearerToken: token }).catch(() => {});
   }
@@ -214,15 +214,17 @@ async function sbFetch(
   const base = SUPABASE_CONFIG.URL.replace(/\/+$/, '');
   const url = `${base}/rest/v1/${tablePath}${query ? `?${query}` : ''}`;
 
-  const bearer = useAdminAuth ? getActiveAccessToken() : null;
-  if (useAdminAuth && !bearer) {
-    throw new Error('Cần đăng nhập Quản trị viên để thực hiện thao tác này.');
-  }
-
   const headers = {
     apikey: SUPABASE_CONFIG.PUBLISHABLE_KEY,
-    Authorization: `Bearer ${bearer || SUPABASE_CONFIG.PUBLISHABLE_KEY}`,
   };
+
+  if (useAdminAuth) {
+    const bearer = await ensureValidAccessToken();
+    if (!bearer) {
+      throw new Error('Phiên đăng nhập Quản trị đã hết hạn. Vui lòng đăng nhập lại.');
+    }
+    headers.Authorization = `Bearer ${bearer}`;
+  }
 
   if (body !== null) {
     headers['Content-Type'] = 'application/json';
@@ -255,22 +257,38 @@ async function sbFetch(
   return text ? JSON.parse(text) : null;
 }
 
+async function sbFetchAllRows(
+  tablePath,
+  { query = 'select=*&order=id.asc', useAdminAuth = false, pageSize = 500 } = {}
+) {
+  const allRows = [];
+  let offset = 0;
+
+  while (true) {
+    const batch = await sbFetch(tablePath, {
+      query: `${query}&limit=${pageSize}&offset=${offset}`,
+      useAdminAuth,
+    });
+    if (!Array.isArray(batch) || batch.length === 0) break;
+    allRows.push(...batch);
+    if (batch.length < pageSize) break;
+    offset += pageSize;
+  }
+
+  return allRows;
+}
+
 export async function loadAllTablesFromSupabase({ includeAdminTables = false } = {}) {
-  const sessionId = encodeURIComponent(getCartSessionId());
   const requests = [
-    sbFetch('airlines', { query: 'select=*&order=id.asc', useAdminAuth: includeAdminTables }),
-    sbFetch('flights', { query: 'select=*&order=id.asc', useAdminAuth: includeAdminTables }),
-    sbFetch('tours', { query: 'select=*&order=id.asc', useAdminAuth: includeAdminTables }),
-    sbFetch('cart_items', {
-      query: `select=*&session_id=eq.${sessionId}&order=id.asc`,
-      useAdminAuth: includeAdminTables,
-    }),
+    sbFetchAllRows('airlines', { query: 'select=*&order=id.asc', useAdminAuth: includeAdminTables }),
+    sbFetchAllRows('flights', { query: 'select=*&order=id.asc', useAdminAuth: includeAdminTables }),
+    sbFetchAllRows('tours', { query: 'select=*&order=id.asc', useAdminAuth: includeAdminTables }),
   ];
 
   if (includeAdminTables) {
     requests.push(
-      sbFetch('bookings', { query: 'select=*&order=id.asc', useAdminAuth: true }),
-      sbFetch('booking_items', { query: 'select=*&order=id.asc', useAdminAuth: true })
+      sbFetchAllRows('bookings', { query: 'select=*&order=id.asc', useAdminAuth: true }),
+      sbFetchAllRows('booking_items', { query: 'select=*&order=id.asc', useAdminAuth: true })
     );
   }
 
@@ -280,9 +298,8 @@ export async function loadAllTablesFromSupabase({ includeAdminTables = false } =
     airlines: results[0] || [],
     flights: results[1] || [],
     tours: results[2] || [],
-    cartItems: results[3] || [],
-    bookings: includeAdminTables ? results[4] || [] : [],
-    bookingItems: includeAdminTables ? results[5] || [] : [],
+    bookings: includeAdminTables ? results[3] || [] : [],
+    bookingItems: includeAdminTables ? results[4] || [] : [],
   };
 }
 
@@ -316,20 +333,14 @@ export async function sbDeleteWhere(table, filterQuery, { useAdminAuth = false }
   });
 }
 
-export async function sbRpc(fnName, params, { useAdminAuth = false } = {}) {
-  return sbFetch(`rpc/${fnName}`, {
-    method: 'POST',
-    body: params,
-    useAdminAuth,
-  });
-}
+/* ---------- Supabase Edge Functions (Public Checkout & Admin Users) ---------- */
 
-/* ---------- Supabase Edge Function Client (Admin User Management) ---------- */
-
-async function sbInvokeEdgeFunction(fnName, { method = 'GET', query = '', body = null } = {}) {
-  const token = getActiveAccessToken();
-  if (!token) {
-    throw new Error('Phiên đăng nhập Quản trị đã hết hạn. Vui lòng đăng nhập lại.');
+async function sbInvokeEdgeFunction(
+  fnName,
+  { method = 'GET', query = '', body = null, requireAdminAuth = true } = {}
+) {
+  if (!isSupabaseConfigured()) {
+    throw new Error('Supabase chưa được cấu hình.');
   }
 
   const base = SUPABASE_CONFIG.URL.replace(/\/+$/, '');
@@ -337,8 +348,16 @@ async function sbInvokeEdgeFunction(fnName, { method = 'GET', query = '', body =
 
   const headers = {
     apikey: SUPABASE_CONFIG.PUBLISHABLE_KEY,
-    Authorization: `Bearer ${token}`,
   };
+
+  if (requireAdminAuth) {
+    const token = await ensureValidAccessToken();
+    if (!token) {
+      throw new Error('Phiên đăng nhập Quản trị đã hết hạn. Vui lòng đăng nhập lại.');
+    }
+    headers.Authorization = `Bearer ${token}`;
+  }
+
   if (body !== null) {
     headers['Content-Type'] = 'application/json';
   }
@@ -359,23 +378,52 @@ async function sbInvokeEdgeFunction(fnName, { method = 'GET', query = '', body =
   }
 
   if (!res.ok) {
-    throw new Error(data?.error || data?.message || `Lỗi Edge Function (HTTP ${res.status})`);
+    throw new Error(data?.error || data?.message || `Lỗi máy chủ Edge Function (HTTP ${res.status})`);
   }
   return data;
 }
 
+export async function sbCreateBookingOnline(payload) {
+  return sbInvokeEdgeFunction('create-booking', {
+    method: 'POST',
+    body: payload,
+    requireAdminAuth: false,
+  });
+}
+
+export async function sbUpdateBookingEmailStatusOnline({
+  id,
+  booking_code,
+  receipt_token,
+  email_status,
+}) {
+  return sbInvokeEdgeFunction('create-booking', {
+    method: 'PATCH',
+    body: { id, booking_code, receipt_token, email_status },
+    requireAdminAuth: false,
+  });
+}
+
 export async function sbAdminListUsers() {
-  const data = await sbInvokeEdgeFunction('admin-users', { method: 'GET' });
+  const data = await sbInvokeEdgeFunction('admin-users', { method: 'GET', requireAdminAuth: true });
   return data?.users || [];
 }
 
 export async function sbAdminCreateUser(payload) {
-  const data = await sbInvokeEdgeFunction('admin-users', { method: 'POST', body: payload });
+  const data = await sbInvokeEdgeFunction('admin-users', {
+    method: 'POST',
+    body: payload,
+    requireAdminAuth: true,
+  });
   return data?.user;
 }
 
 export async function sbAdminUpdateUser(payload) {
-  const data = await sbInvokeEdgeFunction('admin-users', { method: 'PATCH', body: payload });
+  const data = await sbInvokeEdgeFunction('admin-users', {
+    method: 'PATCH',
+    body: payload,
+    requireAdminAuth: true,
+  });
   return data?.user;
 }
 
@@ -383,5 +431,6 @@ export async function sbAdminDeleteUser(userId) {
   return sbInvokeEdgeFunction('admin-users', {
     method: 'DELETE',
     query: `id=${encodeURIComponent(userId)}`,
+    requireAdminAuth: true,
   });
 }

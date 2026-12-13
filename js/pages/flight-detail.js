@@ -11,6 +11,7 @@ import {
   formatVND,
   getQueryParams,
   parseJSONSafe,
+  sanitizeSafeUrl,
 } from '../utils.js';
 
 let currentFlight = null;
@@ -66,7 +67,7 @@ function renderFlightDetail(f) {
       <div>
         <div class="flight-card__airline" style="margin-bottom: 20px;">
           <img
-            src="${escapeHTML(f.airline_logo)}"
+            src="${escapeHTML(sanitizeSafeUrl(f.airline_logo, 'images/vietjet-logo.jpg'))}"
             alt="${escapeHTML(f.airline_name)}"
             class="flight-card__logo"
             width="52"
@@ -258,13 +259,20 @@ function renderFlightDetail(f) {
     </section>
   `;
 
-  // Bind fare card selection
+  // Bind fare card selection (mouse & keyboard)
   container.querySelectorAll('.fare-card').forEach((card) => {
     const fare = card.getAttribute('data-fare');
     if (fare === 'business' && !businessAvailable) return;
-    card.addEventListener('click', () => {
+    const selectThisFare = () => {
       selectedFare = fare;
       updateSummaryBar();
+    };
+    card.addEventListener('click', selectThisFare);
+    card.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        selectThisFare();
+      }
     });
   });
 

@@ -12,6 +12,7 @@ import {
   getQueryParams,
   getTimeSlotSQL,
   parseJSONSafe,
+  sanitizeSafeUrl,
 } from '../utils.js';
 
 const state = {
@@ -116,7 +117,7 @@ function queryAndRenderTours(shouldScrollHighlight = false) {
         >
           <div class="tour-row-card__thumb">
             <img
-              src="${escapeHTML(t.thumbnail_url)}"
+              src="${escapeHTML(sanitizeSafeUrl(t.thumbnail_url, 'assets/images/tours/tour-phu-quoc.jpg'))}"
               alt="${escapeHTML(t.title)}"
               width="600"
               height="400"
@@ -135,7 +136,7 @@ function queryAndRenderTours(shouldScrollHighlight = false) {
 
             <div class="tour-row-card__flight-meta">
               <span class="tour-row-card__airline-mini">
-                <img src="${escapeHTML(t.airline_logo)}" alt="${escapeHTML(t.airline_name)}" />
+                <img src="${escapeHTML(sanitizeSafeUrl(t.airline_logo, 'images/vietjet-logo.jpg'))}" alt="${escapeHTML(t.airline_name)}" />
                 ${escapeHTML(t.airline_name)}
               </span>
               <span>📅 Khởi hành: <strong>${formatDateVN(t.departure_date)}</strong> lúc <strong>${escapeHTML(t.departure_time)}</strong></span>

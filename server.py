@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """
-Vietjet Travel — Local Static Server with Direct SQLite File Sync
+Vietjet Travel — Hardened Local Static Server with Direct SQLite File Sync
 Uses Python standard library only (no Flask/Django/external packages).
-- Serves static website files at http://localhost:8088
-- Accepts POST /api/save-db to safely sync SQLite binary directly into db/vietjet.db
-  using SQLite's native online backup API (works on Windows even when DB Browser / SQLiteStudio has the file open).
+- Serves static website files at http://127.0.0.1:8088
+- Blocks directory listings and sensitive/dotfile paths (.git, .env, server.py, supabase/)
+- Accepts CSRF-protected POST /api/save-db (same-origin + X-Vietjet-Sync: 1) to safely sync
+  SQLite binary directly into db/vietjet.db via SQLite online backup API.
 """
 
 import json
@@ -15,13 +16,35 @@ import tempfile
 import threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import unquote, urlparse
 
 ROOT_DIR = Path(__file__).resolve().parent
 DB_PATH = ROOT_DIR / "db" / "vietjet.db"
 MAX_DB_BYTES = 20 * 1024 * 1024  # 20 MB safety cap
 SQLITE_MAGIC = b"SQLite format 3\x00"
 WRITE_LOCK = threading.Lock()
+BLOCKED_TOP_SEGMENTS = {
+    ".git",
+    ".github",
+    ".env",
+    ".vscode",
+    "supabase",
+    "__pycache__",
+    "server.py",
+}
+
+
+def is_blocked_path(raw_path: str) -> bool:
+    decoded = unquote(raw_path).replace("\\", "/")
+    parts = [p for p in decoded.split("/") if p]
+    if not parts:
+        return False
+    if parts[0].lower() in BLOCKED_TOP_SEGMENTS:
+        return True
+    for part in parts:
+        if part.startswith(".") or part == "..":
+            return True
+    return False
 
 
 def validate_and_save_db(payload: bytes) -> None:
@@ -38,7 +61,8 @@ def validate_and_save_db(payload: bytes) -> None:
             f.flush()
 
         with WRITE_LOCK:
-            src_conn = sqlite3.connect(str(tmp_path))
+            src_uri = f"file:{tmp_path.as_posix()}?mode=ro"
+            src_conn = sqlite3.connect(src_uri, uri=True)
             try:
                 check = src_conn.execute("PRAGMA quick_check").fetchone()
                 if not check or check[0] != "ok":
@@ -72,8 +96,15 @@ class VietjetRequestHandler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(ROOT_DIR), **kwargs)
 
+    def list_directory(self, path):
+        self.send_error(403, "Directory listing is disabled")
+        return None
+
     def end_headers(self):
         path = urlparse(self.path).path
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "SAMEORIGIN")
+        self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
         if path.startswith("/db/") or path.startswith("/api/"):
             self.send_header("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
         super().end_headers()
@@ -86,8 +117,20 @@ class VietjetRequestHandler(SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _is_trusted_local_origin(self) -> bool:
+        origin = (self.headers.get("Origin") or "").strip()
+        if not origin:
+            return False
+        parsed = urlparse(origin)
+        if parsed.scheme != "http":
+            return False
+        return parsed.hostname in ("localhost", "127.0.0.1")
+
     def do_GET(self):
         path = urlparse(self.path).path
+        if is_blocked_path(path):
+            self.send_error(403, "Forbidden")
+            return
         if path == "/api/health":
             self._send_json(
                 200,
@@ -101,10 +144,22 @@ class VietjetRequestHandler(SimpleHTTPRequestHandler):
             return
         super().do_GET()
 
+    def do_HEAD(self):
+        path = urlparse(self.path).path
+        if is_blocked_path(path):
+            self.send_error(403, "Forbidden")
+            return
+        super().do_HEAD()
+
     def do_POST(self):
         path = urlparse(self.path).path
         if path not in ("/api/save-db", "/db/vietjet.db"):
             self._send_json(404, {"ok": False, "error": "Endpoint not found"})
+            return
+
+        # Strict CSRF protection: require same-host localhost Origin + custom header
+        if not self._is_trusted_local_origin() or self.headers.get("X-Vietjet-Sync") != "1":
+            self._send_json(403, {"ok": False, "error": "Yêu cầu ghi DB bị từ chối (CSRF check)."})
             return
 
         try:

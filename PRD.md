@@ -5,7 +5,7 @@
 Xây dựng website du lịch **Vietjet** giúp người dùng:
 - Tìm kiếm, lọc và đặt vé máy bay từ nhiều hãng hàng không khác nhau.
 - Khám phá, lọc và đặt các tour du lịch trọn gói kèm thông tin chuyến bay và lịch trình chi tiết.
-- Quản lý giỏ hàng (chuyến bay + tour), nhập thông tin cá nhân, hoàn tất đăng ký và nhận email xác nhận gửi từ **`nvhai061993@gmail.com`**.
+- Quản lý giỏ hàng (chuyến bay + tour), nhập thông tin cá nhân, hoàn tất đăng ký và nhận email xác nhận gửi từ **`it93tiendat@gmail.com`**.
 
 ---
 
@@ -23,7 +23,7 @@ Xây dựng website du lịch **Vietjet** giúp người dùng:
 
 ### 2.2. Chân Trang (Footer)
 - Nền sáng nhẹ (`#F8F9FA`) với viền trên nổi bật hoặc điểm nhấn đỏ `#ee1d23`.
-- Thông tin thương hiệu Vietjet, liên kết nhanh đến các trang, thông tin liên hệ (`nvhai061993@gmail.com`).
+- Thông tin thương hiệu Vietjet, liên kết nhanh đến các trang, thông tin liên hệ (`it93tiendat@gmail.com`).
 
 ---
 
@@ -251,9 +251,9 @@ Bắt buộc validate trước khi cho phép đăng ký:
   1. Validate toàn bộ trường thông tin cá nhân.
   2. Tạo mã đặt chỗ duy nhất (VD: `VJ-20261213-8492`).
   3. Lưu đơn hàng vào bảng `bookings` và chi tiết vào `booking_items` trong SQLite.
-  4. **Gửi email xác nhận** từ **`nvhai061993@gmail.com`** tới **email của khách hàng** thông qua EmailJS (nội dung gồm mã đặt chỗ, họ tên khách, danh sách chuyến bay/tour đã đặt, tổng số tiền).
+  4. **Gửi email xác nhận** từ **`it93tiendat@gmail.com`** tới **email của khách hàng** thông qua EmailJS (nội dung gồm mã đặt chỗ, họ tên khách, danh sách chuyến bay/tour đã đặt, tổng số tiền).
   5. Xóa sạch bảng `cart_items` trong SQLite và cập nhật badge giỏ hàng về `0`.
-  6. Hiển thị **Modal / Giao diện Thông báo hoàn thành** rõ ràng (icon check xanh, mã đặt chỗ, tóm tắt đơn hàng, trạng thái gửi email từ `nvhai061993@gmail.com` đến email khách hàng, nút về Trang chủ).
+  6. Hiển thị **Modal / Giao diện Thông báo hoàn thành** rõ ràng (icon check xanh, mã đặt chỗ, tóm tắt đơn hàng, trạng thái gửi email từ `it93tiendat@gmail.com` đến email khách hàng, nút về Trang chủ).
 
 ---
 
@@ -266,4 +266,4 @@ Bắt buộc validate trước khi cho phép đăng ký:
 - [ ] Bộ lọc trên `flights.html` và `tours.html` lọc chính xác theo từng điều kiện và khi kết hợp nhiều điều kiện.
 - [ ] Trang `flight-detail.html` cho phép chọn giữa Hạng Phổ Thông và Hạng Thương Gia và lưu đúng giá vào giỏ hàng.
 - [ ] Trang `tour-detail.html` hiển thị đầy đủ thông tin chuyến bay, loại máy bay và lịch trình theo ngày.
-- [ ] Trang `cart.html` cho phép xóa từng mục/xóa toàn bộ giỏ hàng, nhập thông tin cá nhân, đăng ký báo hoàn thành và gửi email từ `nvhai061993@gmail.com` tới email khách hàng.
+- [ ] Trang `cart.html` cho phép xóa từng mục/xóa toàn bộ giỏ hàng, nhập thông tin cá nhân, đăng ký báo hoàn thành và gửi email từ `it93tiendat@gmail.com` tới email khách hàng.

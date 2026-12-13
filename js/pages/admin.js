@@ -6,6 +6,7 @@
 
 import {
   addAirlineRecord,
+  clearLocalDBCache,
   deleteBookingOrder,
   deleteFlightRecord,
   deleteTourRecord,
@@ -41,6 +42,7 @@ import {
   formatDuration,
   formatVND,
   parseJSONSafe,
+  sanitizeSafeUrl,
 } from '../utils.js';
 
 const TAB_TITLES = {
@@ -73,7 +75,7 @@ let currentAuthUser = null;
 let cachedUsersList = [];
 
 function getCurrentRole() {
-  return currentAuthUser?.app_metadata?.role || 'staff';
+  return currentAuthUser?.app_metadata?.role || 'customer';
 }
 
 function isAdminRole() {
@@ -90,12 +92,17 @@ function formatDateTimeShort(isoStr) {
   if (!isoStr) return 'Chưa đăng nhập';
   try {
     const d = new Date(isoStr);
-    if (Number.isNaN(d.getTime())) return String(isoStr);
+    if (Number.isNaN(d.getTime())) return escapeHTML(String(isoStr));
     const pad = (n) => String(n).padStart(2, '0');
     return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
   } catch {
-    return String(isoStr);
+    return escapeHTML(String(isoStr));
   }
+}
+
+function setMobileSidebarOpen(isOpen) {
+  document.getElementById('admin-sidebar')?.classList.toggle('is-open', isOpen);
+  document.getElementById('admin-sidebar-backdrop')?.classList.toggle('hidden', !isOpen);
 }
 
 /* ---------- Helpers ---------- */
@@ -173,7 +180,7 @@ function switchTab(tabName) {
     panel.classList.toggle('hidden', panel.id !== `tab-${tabName}`);
   });
 
-  document.getElementById('admin-sidebar')?.classList.remove('is-open');
+  setMobileSidebarOpen(false);
   renderActiveTab();
 }
 
@@ -287,7 +294,7 @@ function renderDashboard() {
       <tr>
         <td>
           <div style="display: flex; align-items: center; gap: 10px;">
-            <img src="${escapeHTML(a.logo_url)}" alt="${escapeHTML(a.name)}" class="table-logo" />
+            <img src="${escapeHTML(sanitizeSafeUrl(a.logo_url, 'images/vietjet-logo.jpg'))}" alt="${escapeHTML(a.name)}" class="table-logo" />
             <div>
               <strong>${escapeHTML(a.name)}</strong>
               <span class="text-muted" style="font-size: 0.76rem; margin-left: 4px;">(${escapeHTML(a.code)})</span>
@@ -442,6 +449,7 @@ function renderBookingsTable() {
     btn.addEventListener('click', async () => {
       const id = Number(btn.getAttribute('data-id'));
       const code = btn.getAttribute('data-code');
+      if (!window.confirm(`Bạn có chắc chắn muốn xóa vĩnh viễn đơn đặt chỗ ${code}?`)) return;
       try {
         await deleteBookingOrder(id);
         showToast({
@@ -538,7 +546,7 @@ function renderFlightsTable() {
       <tr>
         <td>
           <div style="display: flex; align-items: center; gap: 9px;">
-            <img src="${escapeHTML(f.airline_logo)}" alt="${escapeHTML(f.airline_name)}" class="table-logo" />
+            <img src="${escapeHTML(sanitizeSafeUrl(f.airline_logo, 'images/vietjet-logo.jpg'))}" alt="${escapeHTML(f.airline_name)}" class="table-logo" />
             <div>
               <strong>${escapeHTML(f.flight_number)}</strong>
               <div class="text-muted" style="font-size: 0.77rem;">${escapeHTML(f.airline_name)}</div>
@@ -594,6 +602,7 @@ function renderFlightsTable() {
     btn.addEventListener('click', async () => {
       const id = Number(btn.getAttribute('data-id'));
       const num = btn.getAttribute('data-num');
+      if (!window.confirm(`Bạn có chắc chắn muốn xóa chuyến bay ${num}?`)) return;
       try {
         await deleteFlightRecord(id);
         showToast({ title: 'Đã xóa chuyến bay', message: `Chuyến bay ${num} đã được xóa.`, type: 'info' });
@@ -612,12 +621,23 @@ function openTourModal(tour = null) {
   const form = document.getElementById('admin-tour-form');
   form.reset();
 
+  const thumbSelect = document.getElementById('t-thumb');
+  thumbSelect.querySelectorAll('option[data-custom-thumb="1"]').forEach((opt) => opt.remove());
+
   if (tour) {
     titleEl.textContent = `Chỉnh Sửa Tour #${tour.id}`;
     document.getElementById('t-id').value = String(tour.id);
     document.getElementById('t-title').value = tour.title;
     document.getElementById('t-agency').value = tour.travel_agency;
-    document.getElementById('t-thumb').value = tour.thumbnail_url;
+    const hasThumbOption = [...thumbSelect.options].some((o) => o.value === tour.thumbnail_url);
+    if (!hasThumbOption && tour.thumbnail_url) {
+      const customOpt = document.createElement('option');
+      customOpt.value = tour.thumbnail_url;
+      customOpt.textContent = `Ảnh hiện tại (${tour.thumbnail_url})`;
+      customOpt.setAttribute('data-custom-thumb', '1');
+      thumbSelect.appendChild(customOpt);
+    }
+    thumbSelect.value = tour.thumbnail_url;
     document.getElementById('t-days').value = String(tour.days);
     document.getElementById('t-nights').value = String(tour.nights);
     document.getElementById('t-price').value = String(tour.price);
@@ -692,7 +712,7 @@ function renderToursTable() {
       <tr>
         <td>
           <div style="display: flex; align-items: center; gap: 12px;">
-            <img src="${escapeHTML(t.thumbnail_url)}" alt="${escapeHTML(t.title)}" class="table-thumb" />
+            <img src="${escapeHTML(sanitizeSafeUrl(t.thumbnail_url, 'assets/images/tours/tour-phu-quoc.jpg'))}" alt="${escapeHTML(t.title)}" class="table-thumb" />
             <div>
               <strong>${escapeHTML(t.title)}</strong>
               <div class="text-muted" style="font-size: 0.78rem;">🏢 ${escapeHTML(t.travel_agency)}</div>
@@ -702,7 +722,7 @@ function renderToursTable() {
         <td><span class="badge badge--neutral">${escapeHTML(t.duration_text)}</span></td>
         <td>
           <div style="display: flex; align-items: center; gap: 7px;">
-            <img src="${escapeHTML(t.airline_logo)}" alt="${escapeHTML(t.airline_name)}" class="table-logo" style="width: 24px; height: 24px;" />
+            <img src="${escapeHTML(sanitizeSafeUrl(t.airline_logo, 'images/vietjet-logo.jpg'))}" alt="${escapeHTML(t.airline_name)}" class="table-logo" style="width: 24px; height: 24px;" />
             <strong>${escapeHTML(t.airline_name)}</strong>
           </div>
           <div class="text-muted" style="font-size: 0.78rem; margin-top: 2px;">
@@ -764,6 +784,7 @@ function renderToursTable() {
     btn.addEventListener('click', async () => {
       const id = Number(btn.getAttribute('data-id'));
       const title = btn.getAttribute('data-title');
+      if (!window.confirm(`Bạn có chắc chắn muốn xóa tour "${title}"?`)) return;
       try {
         await deleteTourRecord(id);
         showToast({ title: 'Đã xóa tour', message: title, type: 'info' });
@@ -790,7 +811,7 @@ function renderAirlinesTable() {
     .map(
       (a) => `
       <tr>
-        <td><img src="${escapeHTML(a.logo_url)}" alt="${escapeHTML(a.name)}" class="table-logo" /></td>
+        <td><img src="${escapeHTML(sanitizeSafeUrl(a.logo_url, 'images/vietjet-logo.jpg'))}" alt="${escapeHTML(a.name)}" class="table-logo" /></td>
         <td><strong>${escapeHTML(a.code)}</strong></td>
         <td><strong>${escapeHTML(a.name)}</strong></td>
         <td>${escapeHTML(a.country)}</td>
@@ -970,6 +991,12 @@ function renderUsersTable() {
     btn.addEventListener('click', async () => {
       const id = btn.getAttribute('data-id');
       const nextBan = btn.getAttribute('data-banned') !== '1';
+      const userObj = cachedUsersList.find((x) => x.id === id);
+      const label = userObj ? userObj.email : id;
+      const confirmMsg = nextBan
+        ? `Bạn có chắc chắn muốn KHÓA tài khoản ${label}? Người dùng sẽ không thể đăng nhập.`
+        : `Bạn có chắc chắn muốn MỞ KHÓA tài khoản ${label}?`;
+      if (!window.confirm(confirmMsg)) return;
       try {
         await sbAdminUpdateUser({ id, is_banned: nextBan });
         showToast({
@@ -988,6 +1015,9 @@ function renderUsersTable() {
     btn.addEventListener('click', async () => {
       const id = btn.getAttribute('data-id');
       const email = btn.getAttribute('data-email');
+      if (!window.confirm(`Bạn có chắc chắn muốn XÓA VĨNH VIỄN tài khoản ${email}? Hành động này không thể hoàn tác.`)) {
+        return;
+      }
       try {
         await sbAdminDeleteUser(id);
         showToast({
@@ -1036,15 +1066,48 @@ function bindAdminEvents() {
   });
 
   document.getElementById('admin-mobile-menu-btn')?.addEventListener('click', () => {
-    document.getElementById('admin-sidebar')?.classList.toggle('is-open');
+    const sidebar = document.getElementById('admin-sidebar');
+    setMobileSidebarOpen(!sidebar?.classList.contains('is-open'));
+  });
+
+  document.getElementById('admin-sidebar-close-btn')?.addEventListener('click', () => {
+    setMobileSidebarOpen(false);
+  });
+
+  document.getElementById('admin-sidebar-backdrop')?.addEventListener('click', () => {
+    setMobileSidebarOpen(false);
   });
 
   document.getElementById('admin-logout-btn')?.addEventListener('click', async () => {
     await sbAuthSignOut();
+    currentAuthUser = null;
+    cachedUsersList = [];
+    currentTab = 'dashboard';
+    setMobileSidebarOpen(false);
+
+    // Wipe sensitive PII from DOM & browser DB cache immediately on sign out
+    document.querySelectorAll('.modal-backdrop').forEach((m) => m.classList.add('hidden'));
+    [
+      'dashboard-recent-bookings',
+      'admin-bookings-tbody',
+      'admin-users-tbody',
+      'users-role-kpi-grid',
+      'admin-current-email',
+      'booking-detail-modal-body',
+    ].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.innerHTML = '';
+    });
+    ['nav-count-bookings', 'nav-count-users'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = '0';
+    });
+    await clearLocalDBCache();
+
     document.getElementById('admin-shell').classList.add('hidden');
     document.getElementById('admin-login-screen').classList.remove('hidden');
     document.getElementById('admin-password').value = '';
-    showToast({ title: 'Đã đăng xuất', message: 'Phiên đăng nhập Quản trị đã được đóng an toàn.', type: 'info' });
+    showToast({ title: 'Đã đăng xuất', message: 'Phiên đăng nhập Quản trị và dữ liệu tạm đã được dọn sạch an toàn.', type: 'info' });
   });
 
   document.getElementById('open-change-password-btn')?.addEventListener('click', () => {
@@ -1089,9 +1152,22 @@ function bindAdminEvents() {
     }
   });
 
-  // Close modal buttons
+  // Close modal buttons, backdrop click & Escape key
   document.querySelectorAll('[data-close-modal]').forEach((btn) => {
     btn.addEventListener('click', () => closeModal(btn.getAttribute('data-close-modal')));
+  });
+
+  document.querySelectorAll('.modal-backdrop').forEach((backdrop) => {
+    backdrop.addEventListener('click', (e) => {
+      if (e.target === backdrop) backdrop.classList.add('hidden');
+    });
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      document.querySelectorAll('.modal-backdrop:not(.hidden)').forEach((m) => m.classList.add('hidden'));
+      setMobileSidebarOpen(false);
+    }
   });
 
   // Live search inputs
@@ -1248,6 +1324,15 @@ function bindAdminEvents() {
     const aircraft = document.getElementById('t-aircraft').value.trim();
     const isFeatured = document.getElementById('t-featured').checked ? 1 : 0;
 
+    if (originCode === destCode) {
+      showToast({ title: 'Chặng bay tour không hợp lệ', message: 'Điểm đi và điểm đến phải khác nhau.', type: 'error' });
+      return;
+    }
+    if (!Number.isInteger(days) || !Number.isInteger(nights) || days < 1 || nights < 0 || nights > days) {
+      showToast({ title: 'Thời lượng tour không hợp lệ', message: 'Số ngày phải lớn hơn hoặc bằng số đêm.', type: 'error' });
+      return;
+    }
+
     const services = document
       .getElementById('t-services')
       .value.split('\n')
@@ -1311,7 +1396,16 @@ function bindAdminEvents() {
     const code = document.getElementById('airline-code').value.trim().toUpperCase();
     const name = document.getElementById('airline-name').value.trim();
     const country = document.getElementById('airline-country').value.trim();
-    const logo = document.getElementById('airline-logo').value.trim() || 'images/vietjet-logo.jpg';
+    const logoInput = document.getElementById('airline-logo').value.trim() || 'images/vietjet-logo.jpg';
+    const logo = sanitizeSafeUrl(logoInput, '');
+    if (!logo) {
+      showToast({
+        title: 'Đường dẫn Logo không hợp lệ',
+        message: 'Chỉ chấp nhận đường dẫn tương đối hoặc URL http(s) hợp lệ.',
+        type: 'error',
+      });
+      return;
+    }
 
     try {
       await addAirlineRecord({ code, name, logoUrl: logo, country });
@@ -1392,18 +1486,17 @@ async function enterAdminShell(adminUser) {
     await initDB({ includeAdminTables: true, forceReload: true });
     const statusEl = document.getElementById('admin-db-status');
     const linkBtn = document.getElementById('admin-link-db-btn');
+    const importLabel = document.getElementById('admin-import-db-label');
     if (isSupabaseOnline()) {
-      const localNote = isLocalSyncServerActive()
-        ? ` + sao lưu local <code>${escapeHTML(getLocalSyncDbPath())}</code>`
-        : '';
       const roleNote = isAdminRole() ? 'Toàn quyền Admin' : 'Quyền Nhân viên (Staff)';
       if (statusEl) {
-        statusEl.innerHTML = `<strong style="color: var(--color-success);">☁ Đã xác thực (${roleNote}) qua Supabase Auth &amp; PostgreSQL:</strong> <code>${escapeHTML(getSupabaseUrl().replace('https://', ''))}</code>${localNote}`;
+        statusEl.innerHTML = `<strong style="color: var(--color-success);">☁ Đã xác thực (${roleNote}) qua Supabase Auth &amp; PostgreSQL:</strong> <code>${escapeHTML(getSupabaseUrl().replace('https://', ''))}</code>`;
       }
       if (linkBtn) {
         linkBtn.textContent = '🔒 Supabase Auth + RLS';
         linkBtn.disabled = true;
       }
+      if (importLabel) importLabel.classList.add('hidden');
     } else if (isLocalSyncServerActive()) {
       if (statusEl) {
         statusEl.innerHTML = `<strong style="color: var(--color-success);">✓ Đang tự động ghi trực tiếp xuống ổ đĩa:</strong> <code>${escapeHTML(getLocalSyncDbPath())}</code> — mọi thao tác Thêm / Sửa / Xóa sẽ lưu thẳng vào file SQLite ngay lập tức!`;
@@ -1412,6 +1505,9 @@ async function enterAdminShell(adminUser) {
         linkBtn.textContent = '✓ Tự động ghi db/vietjet.db';
         linkBtn.disabled = true;
       }
+      if (importLabel) importLabel.classList.remove('hidden');
+    } else if (importLabel) {
+      importLabel.classList.remove('hidden');
     }
     if (isAdminRole()) {
       sbAdminListUsers()
@@ -1422,7 +1518,7 @@ async function enterAdminShell(adminUser) {
         })
         .catch(() => {});
     }
-    renderActiveTab();
+    switchTab('dashboard');
   } catch (err) {
     console.error(err);
     showToast({ title: 'Lỗi khởi tạo cơ sở dữ liệu', message: err.message, type: 'error' });

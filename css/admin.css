@@ -409,6 +409,13 @@
   display: none;
 }
 
+.admin-sidebar-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(17, 24, 39, 0.45);
+  z-index: 35;
+}
+
 /* ---------- Responsive Admin ---------- */
 @media (max-width: 1120px) {
   .kpi-grid {

@@ -5,7 +5,7 @@
 
 import { initDB, queryAll } from '../db.js';
 import { renderHeader, renderFooter, updateCartBadge, showToast } from '../layout.js';
-import { AIRPORTS, escapeHTML, formatVND } from '../utils.js';
+import { AIRPORTS, escapeHTML, formatVND, sanitizeSafeUrl } from '../utils.js';
 
 function populateAirportSelects() {
   const fromSelect = document.getElementById('search-from');
@@ -124,7 +124,7 @@ function renderFeaturedTours() {
       <article class="tour-card" data-tour-id="${tour.id}" tabindex="0" role="link" aria-label="Xem tour ${escapeHTML(tour.title)}">
         <div class="tour-card__thumb">
           <img
-            src="${escapeHTML(tour.thumbnail_url)}"
+            src="${escapeHTML(sanitizeSafeUrl(tour.thumbnail_url, 'assets/images/tours/tour-phu-quoc.jpg'))}"
             alt="${escapeHTML(tour.title)}"
             width="600"
             height="400"
@@ -181,7 +181,7 @@ function renderAirlinesStrip() {
         aria-label="Xem chuyến bay của hãng ${escapeHTML(airline.name)}"
       >
         <img
-          src="${escapeHTML(airline.logo_url)}"
+          src="${escapeHTML(sanitizeSafeUrl(airline.logo_url, 'images/vietjet-logo.jpg'))}"
           alt="Logo ${escapeHTML(airline.name)}"
           class="airline-tile__logo"
           width="58"

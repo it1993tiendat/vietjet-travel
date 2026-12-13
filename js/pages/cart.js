@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Vietjet Travel — Cart Management, Checkout Validation & EmailJS Dispatch
+   Vietjet Travel — Cart Management, Server-Verified Checkout & EmailJS
    ========================================================================== */
 
 import {
@@ -14,13 +14,15 @@ import {
   linkLocalDatabaseFile,
   queryAll,
   removeCartItem,
+  updateBookingEmailStatus,
   updateCartItemQty,
 } from '../db.js';
 import { sendBookingConfirmationEmail } from '../email-service.js';
 import { renderHeader, renderFooter, updateCartBadge, showToast } from '../layout.js';
-import { escapeHTML, formatDateVN, formatVND, generateBookingCode } from '../utils.js';
+import { escapeHTML, formatDateVN, formatVND, sanitizeSafeUrl } from '../utils.js';
 
 let currentCartRows = [];
+let isSubmitting = false;
 
 function fetchCartRows() {
   return queryAll(`
@@ -57,11 +59,16 @@ function fetchCartRows() {
   `);
 }
 
+function isRowOrphaned(row) {
+  return row.item_type === 'flight' ? !row.flight_number : !row.tour_title;
+}
+
 function getRowTitle(row) {
   if (row.item_type === 'flight') {
+    if (!row.flight_number) return `Chuyến bay #${row.item_id} (không còn khả dụng)`;
     return `${row.f_airline_name} ${row.flight_number}: ${row.f_origin_city} (${row.f_origin}) → ${row.f_dest_city} (${row.f_dest})`;
   }
-  return row.tour_title || 'Tour du lịch Vietjet';
+  return row.tour_title || `Tour du lịch #${row.item_id} (không còn khả dụng)`;
 }
 
 function renderCart() {
@@ -73,8 +80,9 @@ function renderCart() {
   const clearBtn = document.getElementById('clear-cart-btn');
   const submitBtn = document.getElementById('submit-booking-btn');
 
-  const totalQty = currentCartRows.reduce((sum, r) => sum + Number(r.quantity), 0);
-  const grandTotal = currentCartRows.reduce((sum, r) => sum + Number(r.quantity) * Number(r.unit_price), 0);
+  const validRows = currentCartRows.filter((r) => !isRowOrphaned(r));
+  const totalQty = validRows.reduce((sum, r) => sum + Number(r.quantity), 0);
+  const grandTotal = validRows.reduce((sum, r) => sum + Number(r.quantity) * Number(r.unit_price), 0);
 
   countEl.textContent = String(currentCartRows.length);
   summaryCountEl.textContent = `${totalQty} vé/suất`;
@@ -101,18 +109,23 @@ function renderCart() {
   }
 
   clearBtn.classList.remove('hidden');
-  submitBtn.disabled = false;
+  submitBtn.disabled = validRows.length === 0 || isSubmitting;
 
   container.innerHTML = currentCartRows
     .map((row) => {
       const isFlight = row.item_type === 'flight';
+      const orphaned = isRowOrphaned(row);
       const title = getRowTitle(row);
-      const mediaSrc = isFlight ? row.f_airline_logo : row.tour_thumb;
+      const rawMedia = isFlight ? row.f_airline_logo : row.tour_thumb;
+      const mediaSrc = sanitizeSafeUrl(rawMedia, 'images/vietjet-logo.jpg');
       const lineTotal = Number(row.quantity) * Number(row.unit_price);
+      const maxQty = isFlight ? 9 : 15;
 
-      const metaLine = isFlight
-        ? `📅 Ngày ${formatDateVN(row.f_date)} lúc ${escapeHTML(row.f_time)} · ✈ ${escapeHTML(row.f_aircraft)}`
-        : `🏢 ${escapeHTML(row.tour_agency)} · 🕒 ${escapeHTML(row.tour_duration)} · ✈ ${escapeHTML(row.t_airline_name)} (${formatDateVN(row.t_date)})`;
+      const metaLine = orphaned
+        ? `<span style="color: var(--color-primary); font-weight: 600;">Dịch vụ này đã bị xóa khỏi hệ thống — vui lòng bấm Xóa khỏi giỏ hàng.</span>`
+        : isFlight
+          ? `📅 Ngày ${formatDateVN(row.f_date)} lúc ${escapeHTML(row.f_time)} · ✈ ${escapeHTML(row.f_aircraft)}`
+          : `🏢 ${escapeHTML(row.tour_agency)} · 🕒 ${escapeHTML(row.tour_duration)} · ✈ ${escapeHTML(row.t_airline_name)} (${formatDateVN(row.t_date)})`;
 
       const typeBadge = isFlight
         ? `<span class="badge badge--red">✈ Chuyến bay</span>
@@ -133,15 +146,23 @@ function renderCart() {
             <div style="display: flex; gap: 6px; flex-wrap: wrap;">${typeBadge}</div>
             <h3 class="cart-item__title">${escapeHTML(title)}</h3>
             <p class="cart-item__meta">${metaLine}</p>
-            <p class="cart-item__meta">Đơn giá: <strong>${formatVND(row.unit_price)}</strong> / khách</p>
+            ${
+              orphaned
+                ? ''
+                : `<p class="cart-item__meta">Đơn giá: <strong>${formatVND(row.unit_price)}</strong> / khách</p>`
+            }
           </div>
           <div class="cart-item__controls">
-            <div class="price-text" style="font-size: 1.12rem;">${formatVND(lineTotal)}</div>
-            <div class="qty-control">
-              <button type="button" class="cart-qty-minus" data-cart-id="${row.cart_id}" aria-label="Giảm số lượng">−</button>
-              <span>${row.quantity}</span>
-              <button type="button" class="cart-qty-plus" data-cart-id="${row.cart_id}" aria-label="Tăng số lượng">+</button>
-            </div>
+            <div class="price-text" style="font-size: 1.12rem;">${orphaned ? '—' : formatVND(lineTotal)}</div>
+            ${
+              orphaned
+                ? ''
+                : `<div class="qty-control">
+                    <button type="button" class="cart-qty-minus" data-cart-id="${row.cart_id}" aria-label="Giảm số lượng">−</button>
+                    <span>${row.quantity}</span>
+                    <button type="button" class="cart-qty-plus" data-cart-id="${row.cart_id}" ${Number(row.quantity) >= maxQty ? 'disabled' : ''} aria-label="Tăng số lượng">+</button>
+                  </div>`
+            }
             <button type="button" class="btn btn--danger-outline btn--sm cart-remove-btn" data-cart-id="${row.cart_id}">
               Xóa
             </button>
@@ -153,6 +174,8 @@ function renderCart() {
 
   container.querySelectorAll('.cart-qty-minus').forEach((btn) => {
     btn.addEventListener('click', async () => {
+      if (btn.disabled) return;
+      btn.disabled = true;
       const id = Number(btn.getAttribute('data-cart-id'));
       const item = currentCartRows.find((r) => Number(r.cart_id) === id);
       if (!item) return;
@@ -165,6 +188,7 @@ function renderCart() {
         }
         renderCart();
       } catch (err) {
+        btn.disabled = false;
         showToast({ title: 'Lỗi cập nhật giỏ hàng', message: err.message, type: 'error' });
       }
     });
@@ -172,6 +196,8 @@ function renderCart() {
 
   container.querySelectorAll('.cart-qty-plus').forEach((btn) => {
     btn.addEventListener('click', async () => {
+      if (btn.disabled) return;
+      btn.disabled = true;
       const id = Number(btn.getAttribute('data-cart-id'));
       const item = currentCartRows.find((r) => Number(r.cart_id) === id);
       if (!item) return;
@@ -179,13 +205,16 @@ function renderCart() {
         await updateCartItemQty(id, Number(item.quantity) + 1);
         renderCart();
       } catch (err) {
-        showToast({ title: 'Lỗi cập nhật giỏ hàng', message: err.message, type: 'error' });
+        btn.disabled = false;
+        showToast({ title: 'Giới hạn số lượng', message: err.message, type: 'error' });
       }
     });
   });
 
   container.querySelectorAll('.cart-remove-btn').forEach((btn) => {
     btn.addEventListener('click', async () => {
+      if (btn.disabled) return;
+      btn.disabled = true;
       const id = Number(btn.getAttribute('data-cart-id'));
       const item = currentCartRows.find((r) => Number(r.cart_id) === id);
       try {
@@ -197,6 +226,7 @@ function renderCart() {
         });
         renderCart();
       } catch (err) {
+        btn.disabled = false;
         showToast({ title: 'Lỗi xóa mục giỏ hàng', message: err.message, type: 'error' });
       }
     });
@@ -211,23 +241,23 @@ function setFieldError(inputId, errorId, message) {
 }
 
 function validateBookingForm() {
-  const name = document.getElementById('customer-name').value.trim();
+  const name = document.getElementById('customer-name').value.replace(/\s+/g, ' ').trim();
   const email = document.getElementById('customer-email').value.trim();
   const phone = document.getElementById('customer-phone').value.trim();
   const idNumber = document.getElementById('customer-id-number').value.trim();
-  const notes = document.getElementById('customer-notes').value.trim();
+  const notes = document.getElementById('customer-notes').value.trim().slice(0, 500);
 
   let valid = true;
 
-  if (name.length < 3 || !name.includes(' ')) {
-    setFieldError('customer-name', 'err-customer-name', 'Vui lòng nhập đầy đủ họ và tên (tối thiểu 2 từ).');
+  if (name.length < 3 || !name.includes(' ') || name.length > 100) {
+    setFieldError('customer-name', 'err-customer-name', 'Vui lòng nhập đầy đủ họ và tên (tối thiểu 2 từ, tối đa 100 ký tự).');
     valid = false;
   } else {
     setFieldError('customer-name', 'err-customer-name', '');
   }
 
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  if (!emailRegex.test(email)) {
+  if (!emailRegex.test(email) || email.length > 150) {
     setFieldError('customer-email', 'err-customer-email', 'Email không hợp lệ. Vui lòng nhập đúng định dạng email.');
     valid = false;
   } else {
@@ -235,21 +265,29 @@ function validateBookingForm() {
   }
 
   const phoneClean = phone.replace(/[\s.-]/g, '');
-  if (!/^(0|\+84)[0-9]{9}$/.test(phoneClean)) {
+  if (!/^(0|\+84)[0-9]{8,10}$/.test(phoneClean)) {
     setFieldError('customer-phone', 'err-customer-phone', 'Số điện thoại không hợp lệ (VD: 0912345678).');
     valid = false;
   } else {
     setFieldError('customer-phone', 'err-customer-phone', '');
   }
 
-  if (idNumber.length < 8) {
-    setFieldError('customer-id-number', 'err-customer-id-number', 'Vui lòng nhập số CCCD hoặc Hộ chiếu hợp lệ (tối thiểu 8 ký tự).');
+  if (!/^[A-Za-z0-9]{6,20}$/.test(idNumber)) {
+    setFieldError(
+      'customer-id-number',
+      'err-customer-id-number',
+      'Số CCCD / Hộ chiếu chỉ gồm 6–20 ký tự chữ hoặc số (không khoảng trắng).'
+    );
     valid = false;
   } else {
     setFieldError('customer-id-number', 'err-customer-id-number', '');
   }
 
   return valid ? { name, email, phone: phoneClean, idNumber, notes } : null;
+}
+
+function closeSuccessModal() {
+  document.getElementById('booking-success-modal')?.classList.add('hidden');
 }
 
 function openSuccessModal({ bookingCode, emailResult }) {
@@ -292,6 +330,9 @@ function openSuccessModal({ bookingCode, emailResult }) {
 function bindEvents() {
   document.getElementById('clear-cart-btn')?.addEventListener('click', async () => {
     if (currentCartRows.length === 0) return;
+    if (!window.confirm('Bạn có chắc chắn muốn xóa toàn bộ chuyến bay và tour trong giỏ hàng?')) {
+      return;
+    }
     try {
       await clearCartItems();
       showToast({
@@ -305,8 +346,12 @@ function bindEvents() {
     }
   });
 
-  document.getElementById('close-success-modal-btn')?.addEventListener('click', () => {
-    document.getElementById('booking-success-modal').classList.add('hidden');
+  document.getElementById('close-success-modal-btn')?.addEventListener('click', closeSuccessModal);
+  document.getElementById('booking-success-modal')?.addEventListener('click', (e) => {
+    if (e.target.id === 'booking-success-modal') closeSuccessModal();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeSuccessModal();
   });
 
   document.getElementById('export-db-btn')?.addEventListener('click', () => {
@@ -332,11 +377,11 @@ function bindEvents() {
       const fileName = await linkLocalDatabaseFile();
       const statusEl = document.getElementById('db-sync-status');
       if (statusEl) {
-        statusEl.innerHTML = `<strong style="color: var(--color-success);">✓ Đã liên kết file ${escapeHTML(fileName)}</strong> — mọi thao tác thêm giỏ hàng & đăng ký sẽ tự động ghi thẳng vào file này!`;
+        statusEl.innerHTML = `<strong style="color: var(--color-success);">✓ Đã liên kết file ${escapeHTML(fileName)}</strong> — mọi thao tác đăng ký offline sẽ tự động ghi thẳng vào file này!`;
       }
       showToast({
         title: 'Đã liên kết file SQLite!',
-        message: `Mọi đơn hàng mới sẽ tự động ghi trực tiếp xuống ${fileName}.`,
+        message: `Mọi đơn hàng offline sẽ tự động ghi trực tiếp xuống ${fileName}.`,
         type: 'success',
       });
     } catch (err) {
@@ -351,7 +396,17 @@ function bindEvents() {
 
   document.getElementById('booking-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (currentCartRows.length === 0) return;
+    if (isSubmitting) return;
+
+    const validRows = currentCartRows.filter((r) => !isRowOrphaned(r));
+    if (validRows.length === 0) {
+      showToast({
+        title: 'Giỏ hàng không có dịch vụ khả dụng',
+        message: 'Vui lòng xóa dịch vụ không khả dụng hoặc chọn chuyến bay / tour mới.',
+        type: 'error',
+      });
+      return;
+    }
 
     const formData = validateBookingForm();
     if (!formData) {
@@ -364,17 +419,12 @@ function bindEvents() {
     }
 
     const submitBtn = document.getElementById('submit-booking-btn');
+    isSubmitting = true;
     submitBtn.disabled = true;
-    submitBtn.textContent = 'Đang xử lý & gửi email xác nhận...';
+    submitBtn.textContent = 'Đang xác thực giá & lưu đơn hàng...';
 
     try {
-      const bookingCode = generateBookingCode();
-      const totalAmount = currentCartRows.reduce(
-        (sum, r) => sum + Number(r.quantity) * Number(r.unit_price),
-        0
-      );
-
-      const snapshotItems = currentCartRows.map((row) => ({
+      const snapshotItems = validRows.map((row) => ({
         item_type: row.item_type,
         item_id: row.item_id,
         title_snapshot: getRowTitle(row),
@@ -383,37 +433,48 @@ function bindEvents() {
         unit_price: Number(row.unit_price),
       }));
 
-      // 1. Dispatch EmailJS confirmation email from nvhai061993@gmail.com -> customer email
+      // 1. Commit booking FIRST on server (authoritative price computation + unique booking code)
+      const order = await createBookingOrder({
+        customerName: formData.name,
+        customerEmail: formData.email,
+        customerPhone: formData.phone,
+        customerIdNumber: formData.idNumber,
+        notes: formData.notes,
+        items: snapshotItems,
+      });
+
+      // 2. Immediately clear local cart after DB commit so retries never double-book
+      try {
+        await clearCartItems();
+      } catch (clearErr) {
+        console.warn('Không thể dọn giỏ hàng sau khi tạo đơn:', clearErr);
+      }
+
+      // 3. Dispatch EmailJS confirmation email from it93tiendat@gmail.com using server-verified totals
+      submitBtn.textContent = 'Đang gửi email xác nhận...';
       const emailResult = await sendBookingConfirmationEmail({
-        bookingCode,
+        bookingCode: order.bookingCode,
         customerName: formData.name,
         customerEmail: formData.email,
         customerPhone: formData.phone,
         customerIdNumber: formData.idNumber,
         notes: formData.notes,
-        items: snapshotItems,
-        totalAmount,
+        items: order.items,
+        totalAmount: order.totalAmount,
       });
 
-      // 2. Atomically insert booking + booking_items via validated RPC (zero PII exposure to anon)
-      await createBookingOrder({
-        bookingCode,
-        customerName: formData.name,
-        customerEmail: formData.email,
-        customerPhone: formData.phone,
-        customerIdNumber: formData.idNumber,
-        notes: formData.notes,
-        totalAmount,
-        emailStatus: emailResult.status,
-        items: snapshotItems,
+      // 4. Record final email delivery status via HMAC-verified receipt_token
+      await updateBookingEmailStatus(order.id, emailResult.status, {
+        bookingCode: order.bookingCode,
+        receiptToken: order.receiptToken,
+      }).catch((statusErr) => {
+        console.warn('Không thể cập nhật trạng thái email:', statusErr);
       });
-
-      // 3. Clear session cart_items on Supabase + local cache
-      await clearCartItems();
 
       document.getElementById('booking-form').reset();
+      isSubmitting = false;
       renderCart();
-      openSuccessModal({ bookingCode, emailResult });
+      openSuccessModal({ bookingCode: order.bookingCode, emailResult });
     } catch (err) {
       console.error(err);
       showToast({
@@ -422,8 +483,9 @@ function bindEvents() {
         type: 'error',
       });
     } finally {
+      isSubmitting = false;
       submitBtn.textContent = 'Đăng ký ngay';
-      submitBtn.disabled = currentCartRows.length === 0;
+      submitBtn.disabled = currentCartRows.filter((r) => !isRowOrphaned(r)).length === 0;
     }
   });
 }
@@ -438,11 +500,8 @@ async function init() {
     const statusEl = document.getElementById('db-sync-status');
     const linkBtn = document.getElementById('link-local-db-btn');
     if (isSupabaseOnline()) {
-      const localNote = isLocalSyncServerActive()
-        ? ` + sao lưu local <code>${escapeHTML(getLocalSyncDbPath())}</code>`
-        : '';
       if (statusEl) {
-        statusEl.innerHTML = `<strong style="color: var(--color-success);">☁ Đang đồng bộ trực tuyến Supabase</strong> (<code>${escapeHTML(getSupabaseUrl().replace('https://', ''))}</code>)${localNote} — mỗi đơn đăng ký được lưu ngay lên cơ sở dữ liệu online!`;
+        statusEl.innerHTML = `<strong style="color: var(--color-success);">☁ Đang đồng bộ trực tuyến Supabase</strong> (<code>${escapeHTML(getSupabaseUrl().replace('https://', ''))}</code>) — giá vé &amp; đơn hàng được xác thực bảo mật trực tiếp trên máy chủ!`;
       }
       if (linkBtn) linkBtn.classList.add('hidden');
     } else if (isLocalSyncServerActive()) {

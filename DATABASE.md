@@ -104,7 +104,7 @@ CREATE TABLE IF NOT EXISTS bookings (
   customer_id_number TEXT NOT NULL,
   notes TEXT,
   total_amount INTEGER NOT NULL,
-  sender_email TEXT NOT NULL DEFAULT 'nvhai061993@gmail.com',
+  sender_email TEXT NOT NULL DEFAULT 'it93tiendat@gmail.com',
   email_status TEXT NOT NULL DEFAULT 'pending', -- 'sent' | 'simulated' | 'failed'
   created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
 );

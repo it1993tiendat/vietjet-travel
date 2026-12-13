@@ -162,7 +162,7 @@ Khai báo trong `css/variables.css`:
   - **Cột phải (~40%):** Tóm tắt tổng tiền + Form thông tin cá nhân (Input rõ ràng, thông báo lỗi màu đỏ dưới từng trường khi nhập sai) + Nút **"Đăng ký"** rộng 100%, màu `#ee1d23`.
 - **Modal Thông báo hoàn thành:**
   - Nền phủ tối mờ `rgba(17, 24, 39, 0.55)`, hộp nội dung nền trắng bo góc `16px`.
-  - Biểu tượng dấu tích xanh lớn, tiêu đề **"Đăng Ký Thành Công!"**, mã đặt chỗ in đậm, tóm tắt sản phẩm, dòng xác nhận trạng thái email gửi từ **`nvhai061993@gmail.com`** tới email khách hàng (kèm nút xem nội dung email nếu ở chế độ demo), nút **"Về Trang Chủ"**.
+  - Biểu tượng dấu tích xanh lớn, tiêu đề **"Đăng Ký Thành Công!"**, mã đặt chỗ in đậm, tóm tắt sản phẩm, dòng xác nhận trạng thái email gửi từ **`it93tiendat@gmail.com`** tới email khách hàng (kèm nút xem nội dung email nếu ở chế độ demo), nút **"Về Trang Chủ"**.
 
 ---
 

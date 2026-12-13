@@ -56,7 +56,7 @@ Tài liệu này chia quá trình xây dựng website du lịch **Vietjet** thà
 - Form nhập thông tin cá nhân (Họ tên, Email khách hàng, Số điện thoại, CCCD/Hộ chiếu, Ghi chú) kèm validate.
 - Khi bấm **Đăng ký**:
   - Lưu vào `bookings` & `booking_items`, xóa sạch `cart_items`.
-  - Gọi `email-service.js` (EmailJS) gửi email từ **`nvhai061993@gmail.com`** tới email khách hàng (có chế độ Preview fallback nếu chưa điền API key).
+  - Gọi `email-service.js` (EmailJS) gửi email từ **`it93tiendat@gmail.com`** tới email khách hàng (có chế độ Preview fallback nếu chưa điền API key).
   - Hiển thị Modal **Thông báo hoàn thành** với mã đặt chỗ và chi tiết xác nhận.
 
 ### Giai đoạn 7: Kiểm Thử Toàn Diện (QA Checklist)
@@ -65,7 +65,7 @@ Tài liệu này chia quá trình xây dựng website du lịch **Vietjet** thà
 - [ ] Kiểm tra `flights.html`: Thử từng bộ lọc đơn lẻ và kết hợp nhiều bộ lọc cùng lúc; thử sắp xếp tăng/giảm dần; thử trạng thái không có kết quả và nút đặt lại.
 - [ ] Kiểm tra `flight-detail.html`: Đổi qua lại Hạng Phổ Thông ↔ Hạng Thương Gia, kiểm tra giá đổi đúng và thêm vào Giỏ Hàng thành công.
 - [ ] Kiểm tra `tours.html` & `tour-detail.html`: Lọc giá, hãng bay, khung giờ; mở trang chi tiết thấy đủ loại máy bay, lịch trình từng ngày; thêm vào Giỏ Hàng thành công.
-- [ ] Kiểm tra `cart.html`: Tải lại trang (F5) dữ liệu giỏ hàng từ SQLite không bị mất; xóa 1 mục hoạt động; xóa toàn bộ giỏ hàng hoạt động; nhập sai thông tin cá nhân báo lỗi đúng; bấm Đăng ký hiện Thông báo hoàn thành và kích hoạt gửi email từ `nvhai061993@gmail.com`.
+- [ ] Kiểm tra `cart.html`: Tải lại trang (F5) dữ liệu giỏ hàng từ SQLite không bị mất; xóa 1 mục hoạt động; xóa toàn bộ giỏ hàng hoạt động; nhập sai thông tin cá nhân báo lỗi đúng; bấm Đăng ký hiện Thông báo hoàn thành và kích hoạt gửi email từ `it93tiendat@gmail.com`.
 - [ ] Kiểm tra giao diện Mobile (`375px`), Tablet (`768px`), Desktop (`1440px`) không vỡ bố cục, nền trắng sạch, màu `#ee1d23` nhất quán.
 
 ---

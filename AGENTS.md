@@ -28,8 +28,8 @@ Tài liệu này là bộ quy tắc gốc cho **Antigravity** khi xây dựng, c
    - Lưu trữ bền vững (persistence) file binary SQLite vào `IndexedDB` (hoặc `localStorage` fallback) để giữ nguyên dữ liệu giỏ hàng (`cart_items`) và đơn đăng ký (`bookings`) khi tải lại trang hoặc chuyển trang.
    - Không dùng mảng JS tĩnh thay thế cho truy vấn SQL khi lọc/tìm kiếm — mọi thao tác lọc chuyến bay, lọc tour, thêm/xóa giỏ hàng, tạo đơn hàng phải thực hiện qua SQLite (`SELECT`, `INSERT`, `UPDATE`, `DELETE`).
 3. **Gửi Email không cần Backend:**
-   - Tích hợp **EmailJS** (`@emailjs/browser` qua CDN) kết nối tới Gmail gửi đi **`nvhai061993@gmail.com`** để gửi email xác nhận thực tế đến email của khách hàng.
-   - Bắt buộc có **chế độ dự phòng (Fallback Preview/Simulation)** khi người dùng chưa điền thông tin `PUBLIC_KEY` / `SERVICE_ID` / `TEMPLATE_ID` của EmailJS, giúp luồng đặt vé luôn hoạt động trơn tru và hiển thị bản xem trước email gửi từ `nvhai061993@gmail.com`.
+   - Tích hợp **EmailJS** (`@emailjs/browser` qua CDN) kết nối tới Gmail gửi đi **`it93tiendat@gmail.com`** để gửi email xác nhận thực tế đến email của khách hàng.
+   - Bắt buộc có **chế độ dự phòng (Fallback Preview/Simulation)** khi người dùng chưa điền thông tin `PUBLIC_KEY` / `SERVICE_ID` / `TEMPLATE_ID` của EmailJS, giúp luồng đặt vé luôn hoạt động trơn tru và hiển thị bản xem trước email gửi từ `it93tiendat@gmail.com`.
 4. **Hình ảnh & Tài nguyên:**
    - **Bắt buộc sử dụng 3 ảnh thương hiệu có sẵn trong thư mục `images/`** (giữ nguyên đường dẫn & tên file gốc, không xóa hoặc đổi tên):
      - `images/vietjet-logo.jpg` (554×554, tỷ lệ 1:1) — Logo thương hiệu trên Header, Footer, Favicon và logo hãng **VietJet Air (`VJ`)** trong danh sách hãng bay/chuyến bay/tour.

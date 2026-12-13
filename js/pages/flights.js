@@ -13,6 +13,7 @@ import {
   getQueryParams,
   getTimeSlotSQL,
   parseJSONSafe,
+  sanitizeSafeUrl,
 } from '../utils.js';
 
 const state = {
@@ -217,7 +218,7 @@ function queryAndRenderFlights() {
         <article class="flight-card" data-detail-url="${detailUrl}" tabindex="0" role="link">
           <div class="flight-card__airline">
             <img
-              src="${escapeHTML(f.airline_logo)}"
+              src="${escapeHTML(sanitizeSafeUrl(f.airline_logo, 'images/vietjet-logo.jpg'))}"
               alt="${escapeHTML(f.airline_name)}"
               class="flight-card__logo"
               width="46"
