@@ -294,6 +294,16 @@ Deno.serve(async (req: Request) => {
       }
     }
 
+    // Mandatory server-side login enforcement for any tour booking
+    const hasTourItem = verifiedItems.some((it) => it.item_type === "tour");
+    if (hasTourItem && !verifiedUserId) {
+      return jsonResponse(
+        req,
+        { error: "Vui lòng đăng nhập tài khoản khách hàng để đặt Tour du lịch." },
+        401
+      );
+    }
+
     // Generate unique booking code and insert booking header
     let insertedBooking: { id: number; booking_code: string; created_at: string } | null = null;
     for (let attempt = 0; attempt < 3; attempt += 1) {

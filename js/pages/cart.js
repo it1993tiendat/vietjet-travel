@@ -91,6 +91,8 @@ function renderCart() {
   if (currentCartRows.length === 0) {
     clearBtn.classList.add('hidden');
     submitBtn.disabled = true;
+    submitBtn.textContent = 'Đăng ký ngay';
+    applyMemberCheckoutState(signedInCustomer);
     container.innerHTML = `
       <div class="empty-state">
         <div class="empty-state__icon">🛒</div>
@@ -108,7 +110,11 @@ function renderCart() {
   }
 
   clearBtn.classList.remove('hidden');
-  submitBtn.disabled = validRows.length === 0 || isSubmitting;
+  const hasTour = validRows.some((r) => r.item_type === 'tour');
+  const tourBlockedByAuth = hasTour && !signedInCustomer;
+  submitBtn.disabled = validRows.length === 0 || isSubmitting || tourBlockedByAuth;
+  submitBtn.textContent = tourBlockedByAuth ? '🔒 Vui lòng đăng nhập để đặt Tour' : 'Đăng ký ngay';
+  applyMemberCheckoutState(signedInCustomer);
 
   container.innerHTML = currentCartRows
     .map((row) => {
@@ -367,6 +373,27 @@ function bindEvents() {
       return;
     }
 
+    const hasTourInCart = validRows.some((r) => r.item_type === 'tour');
+    if (hasTourInCart) {
+      const liveCustomer = await customerVerifySession();
+      if (!liveCustomer) {
+        signedInCustomer = null;
+        renderCart();
+        showToast({
+          title: 'Yêu cầu đăng nhập để đặt Tour',
+          message: 'Giỏ hàng có Tour du lịch — vui lòng đăng nhập tài khoản khách hàng để hoàn tất.',
+          type: 'error',
+          actionHref: 'login.html?redirect=cart.html',
+          actionLabel: 'Đăng nhập ngay →',
+        });
+        setTimeout(() => {
+          window.location.href = 'login.html?redirect=cart.html';
+        }, 900);
+        return;
+      }
+      signedInCustomer = liveCustomer;
+    }
+
     const formData = validateBookingForm();
     if (!formData) {
       showToast({
@@ -474,13 +501,27 @@ function applyMemberCheckoutState(customer) {
       </div>
     `;
   } else {
-    banner.innerHTML = `
-      <div style="font-size: 0.84rem; color: var(--color-text-secondary); background: var(--color-bg-muted); border: 1px solid var(--color-border); border-radius: var(--radius-sm); padding: 10px 12px;">
-        Đã có tài khoản thành viên?
-        <a href="login.html?redirect=cart.html" style="color: var(--color-primary); font-weight: 700;">Đăng nhập</a>
-        để tự động điền thông tin &amp; lưu lịch sử đơn hàng.
-      </div>
-    `;
+    const hasTour = currentCartRows.some((r) => !isRowOrphaned(r) && r.item_type === 'tour');
+    if (hasTour) {
+      banner.innerHTML = `
+        <div style="font-size: 0.86rem; color: var(--color-primary-hover); background: var(--color-primary-soft); border: 1.5px solid var(--color-primary-border); border-radius: var(--radius-sm); padding: 12px 14px; display: flex; flex-direction: column; gap: 8px;">
+          <div><strong>🔒 Bắt buộc đăng nhập để đặt Tour du lịch</strong></div>
+          <div style="color: var(--color-text-secondary);">Giỏ hàng của bạn đang có Tour du lịch. Vui lòng đăng nhập hoặc tạo tài khoản khách hàng để hoàn tất đặt chỗ.</div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <a href="login.html?redirect=cart.html" class="btn btn--primary btn--sm">Đăng nhập ngay</a>
+            <a href="login.html?mode=register&redirect=cart.html" class="btn btn--outline btn--sm">Tạo tài khoản mới</a>
+          </div>
+        </div>
+      `;
+    } else {
+      banner.innerHTML = `
+        <div style="font-size: 0.84rem; color: var(--color-text-secondary); background: var(--color-bg-muted); border: 1px solid var(--color-border); border-radius: var(--radius-sm); padding: 10px 12px;">
+          Đã có tài khoản thành viên?
+          <a href="login.html?redirect=cart.html" style="color: var(--color-primary); font-weight: 700;">Đăng nhập</a>
+          để tự động điền thông tin &amp; lưu lịch sử đơn hàng.
+        </div>
+      `;
+    }
   }
 }
 

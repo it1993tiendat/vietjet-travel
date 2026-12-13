@@ -2,6 +2,7 @@
    Vietjet Travel — Tour Detail, Included Flight & Itinerary Timeline
    ========================================================================== */
 
+import { customerVerifySession, getStoredCustomerUser } from '../customer-auth.js';
 import { addToCart, initDB, queryOne } from '../db.js';
 import { renderHeader, renderFooter, updateCartBadge, showToast } from '../layout.js';
 import {
@@ -204,8 +205,16 @@ function renderTourDetail(t) {
         </div>
 
         <button type="button" id="add-tour-to-cart-btn" class="btn btn--primary btn--lg btn--full">
-          🛒 Chọn tour (Lưu vào Giỏ Hàng)
+          ${getStoredCustomerUser() ? '🛒 Chọn tour (Lưu vào Giỏ Hàng)' : '🔒 Đăng nhập để đặt Tour'}
         </button>
+
+        ${
+          getStoredCustomerUser()
+            ? ''
+            : `<p class="text-muted" style="font-size: 0.8rem; text-align: center; margin: -6px 0 0;">
+                 Quý khách cần <a href="login.html?redirect=${encodeURIComponent(`tour-detail.html?id=${t.id}`)}" style="color: var(--color-primary); font-weight: 700;">đăng nhập</a> hoặc <a href="login.html?mode=register&redirect=${encodeURIComponent(`tour-detail.html?id=${t.id}`)}" style="color: var(--color-primary); font-weight: 700;">tạo tài khoản</a> để đặt tour du lịch.
+               </p>`
+        }
 
         <a href="tours.html" class="btn btn--ghost btn--full">← Quay lại danh sách Tour</a>
       </aside>
@@ -238,6 +247,22 @@ function renderTourDetail(t) {
   });
 
   document.getElementById('add-tour-to-cart-btn')?.addEventListener('click', async () => {
+    const verifiedUser = await customerVerifySession();
+    if (!verifiedUser) {
+      const returnUrl = `tour-detail.html?id=${t.id}`;
+      showToast({
+        title: 'Yêu cầu đăng nhập thành viên',
+        message: 'Vui lòng đăng nhập tài khoản khách hàng trước khi đặt Tour du lịch.',
+        type: 'info',
+        actionHref: `login.html?redirect=${encodeURIComponent(returnUrl)}`,
+        actionLabel: 'Đăng nhập ngay →',
+      });
+      setTimeout(() => {
+        window.location.href = `login.html?redirect=${encodeURIComponent(returnUrl)}`;
+      }, 900);
+      return;
+    }
+
     try {
       await addToCart({
         itemType: 'tour',
@@ -269,7 +294,11 @@ async function init() {
   renderFooter();
 
   try {
-    await initDB();
+    await Promise.all([
+      initDB(),
+      customerVerifySession().catch(() => null),
+    ]);
+    renderHeader('tours');
     updateCartBadge();
 
     const params = getQueryParams();
