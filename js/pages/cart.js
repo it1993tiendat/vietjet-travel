@@ -3,13 +3,19 @@
    ========================================================================== */
 
 import {
+  clearCartItems,
+  createBookingOrder,
   exportDatabaseFile,
   getLocalSyncDbPath,
+  getSupabaseUrl,
   initDB,
   isLocalSyncServerActive,
+  isSupabaseOnline,
   linkLocalDatabaseFile,
   queryAll,
-  runAndPersist,
+  removeCartItem,
+  updateBookingEmailStatus,
+  updateCartItemQty,
 } from '../db.js';
 import { sendBookingConfirmationEmail } from '../email-service.js';
 import { renderHeader, renderFooter, updateCartBadge, showToast } from '../layout.js';
@@ -151,21 +157,31 @@ function renderCart() {
       const id = Number(btn.getAttribute('data-cart-id'));
       const item = currentCartRows.find((r) => Number(r.cart_id) === id);
       if (!item) return;
-      if (Number(item.quantity) <= 1) {
-        await runAndPersist('DELETE FROM cart_items WHERE id = ?', [id]);
-        showToast({ title: 'Đã xóa mục khỏi giỏ hàng', message: getRowTitle(item), type: 'info' });
-      } else {
-        await runAndPersist('UPDATE cart_items SET quantity = quantity - 1 WHERE id = ?', [id]);
+      try {
+        if (Number(item.quantity) <= 1) {
+          await removeCartItem(id);
+          showToast({ title: 'Đã xóa mục khỏi giỏ hàng', message: getRowTitle(item), type: 'info' });
+        } else {
+          await updateCartItemQty(id, Number(item.quantity) - 1);
+        }
+        renderCart();
+      } catch (err) {
+        showToast({ title: 'Lỗi cập nhật giỏ hàng', message: err.message, type: 'error' });
       }
-      renderCart();
     });
   });
 
   container.querySelectorAll('.cart-qty-plus').forEach((btn) => {
     btn.addEventListener('click', async () => {
       const id = Number(btn.getAttribute('data-cart-id'));
-      await runAndPersist('UPDATE cart_items SET quantity = quantity + 1 WHERE id = ?', [id]);
-      renderCart();
+      const item = currentCartRows.find((r) => Number(r.cart_id) === id);
+      if (!item) return;
+      try {
+        await updateCartItemQty(id, Number(item.quantity) + 1);
+        renderCart();
+      } catch (err) {
+        showToast({ title: 'Lỗi cập nhật giỏ hàng', message: err.message, type: 'error' });
+      }
     });
   });
 
@@ -173,13 +189,17 @@ function renderCart() {
     btn.addEventListener('click', async () => {
       const id = Number(btn.getAttribute('data-cart-id'));
       const item = currentCartRows.find((r) => Number(r.cart_id) === id);
-      await runAndPersist('DELETE FROM cart_items WHERE id = ?', [id]);
-      showToast({
-        title: 'Đã xóa khỏi giỏ hàng',
-        message: item ? getRowTitle(item) : 'Đã cập nhật giỏ hàng',
-        type: 'info',
-      });
-      renderCart();
+      try {
+        await removeCartItem(id);
+        showToast({
+          title: 'Đã xóa khỏi giỏ hàng',
+          message: item ? getRowTitle(item) : 'Đã cập nhật giỏ hàng',
+          type: 'info',
+        });
+        renderCart();
+      } catch (err) {
+        showToast({ title: 'Lỗi xóa mục giỏ hàng', message: err.message, type: 'error' });
+      }
     });
   });
 }
@@ -273,13 +293,17 @@ function openSuccessModal({ bookingCode, emailResult }) {
 function bindEvents() {
   document.getElementById('clear-cart-btn')?.addEventListener('click', async () => {
     if (currentCartRows.length === 0) return;
-    await runAndPersist('DELETE FROM cart_items');
-    showToast({
-      title: 'Đã xóa toàn bộ giỏ hàng',
-      message: 'Tất cả chuyến bay và tour trong giỏ hàng đã được dọn sạch.',
-      type: 'info',
-    });
-    renderCart();
+    try {
+      await clearCartItems();
+      showToast({
+        title: 'Đã xóa toàn bộ giỏ hàng',
+        message: 'Tất cả chuyến bay và tour trong giỏ hàng đã được dọn sạch.',
+        type: 'info',
+      });
+      renderCart();
+    } catch (err) {
+      showToast({ title: 'Lỗi xóa giỏ hàng', message: err.message, type: 'error' });
+    }
   });
 
   document.getElementById('close-success-modal-btn')?.addEventListener('click', () => {
@@ -360,42 +384,19 @@ function bindEvents() {
         unit_price: Number(row.unit_price),
       }));
 
-      // 1. Insert booking header in SQLite
-      const bookingId = await runAndPersist(
-        `INSERT INTO bookings (
-          booking_code, customer_name, customer_email, customer_phone,
-          customer_id_number, notes, total_amount, sender_email, email_status
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, 'nvhai061993@gmail.com', 'pending')`,
-        [
-          bookingCode,
-          formData.name,
-          formData.email,
-          formData.phone,
-          formData.idNumber,
-          formData.notes,
-          totalAmount,
-        ]
-      );
+      // 1. Insert booking + booking_items directly into Supabase Online (and mirror locally)
+      const bookingId = await createBookingOrder({
+        bookingCode,
+        customerName: formData.name,
+        customerEmail: formData.email,
+        customerPhone: formData.phone,
+        customerIdNumber: formData.idNumber,
+        notes: formData.notes,
+        totalAmount,
+        items: snapshotItems,
+      });
 
-      // 2. Insert booking items in SQLite
-      for (const item of snapshotItems) {
-        await runAndPersist(
-          `INSERT INTO booking_items (
-            booking_id, item_type, item_id, title_snapshot, fare_class, quantity, unit_price
-          ) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-          [
-            bookingId,
-            item.item_type,
-            item.item_id,
-            item.title_snapshot,
-            item.fare_class,
-            item.quantity,
-            item.unit_price,
-          ]
-        );
-      }
-
-      // 3. Dispatch EmailJS confirmation email from nvhai061993@gmail.com -> customer email
+      // 2. Dispatch EmailJS confirmation email from nvhai061993@gmail.com -> customer email
       const emailResult = await sendBookingConfirmationEmail({
         bookingCode,
         customerName: formData.name,
@@ -407,12 +408,9 @@ function bindEvents() {
         totalAmount,
       });
 
-      // 4. Update email_status & clear cart_items in SQLite
-      await runAndPersist('UPDATE bookings SET email_status = ? WHERE id = ?', [
-        emailResult.status,
-        bookingId,
-      ]);
-      await runAndPersist('DELETE FROM cart_items');
+      // 3. Update email_status & clear cart_items on Supabase + local mirror
+      await updateBookingEmailStatus(bookingId, emailResult.status);
+      await clearCartItems();
 
       document.getElementById('booking-form').reset();
       renderCart();
@@ -438,15 +436,21 @@ async function init() {
 
   try {
     await initDB();
-    if (isLocalSyncServerActive()) {
-      const statusEl = document.getElementById('db-sync-status');
-      const linkBtn = document.getElementById('link-local-db-btn');
+    const statusEl = document.getElementById('db-sync-status');
+    const linkBtn = document.getElementById('link-local-db-btn');
+    if (isSupabaseOnline()) {
+      const localNote = isLocalSyncServerActive()
+        ? ` + sao lưu local <code>${escapeHTML(getLocalSyncDbPath())}</code>`
+        : '';
+      if (statusEl) {
+        statusEl.innerHTML = `<strong style="color: var(--color-success);">☁ Đang đồng bộ trực tuyến Supabase</strong> (<code>${escapeHTML(getSupabaseUrl().replace('https://', ''))}</code>)${localNote} — mỗi đơn đăng ký được lưu ngay lên cơ sở dữ liệu online!`;
+      }
+      if (linkBtn) linkBtn.classList.add('hidden');
+    } else if (isLocalSyncServerActive()) {
       if (statusEl) {
         statusEl.innerHTML = `<strong style="color: var(--color-success);">✓ Đang tự động ghi trực tiếp xuống</strong> <code>${escapeHTML(getLocalSyncDbPath())}</code> — mỗi đơn đăng ký được lưu ngay vào file SQLite!`;
       }
-      if (linkBtn) {
-        linkBtn.classList.add('hidden');
-      }
+      if (linkBtn) linkBtn.classList.add('hidden');
     }
     renderCart();
   } catch (err) {

@@ -1,6 +1,6 @@
 # Vietjet Travel — Website Đặt Vé Máy Bay & Tour Du Lịch
 
-Website lĩnh vực du lịch **Vietjet** được xây dựng bằng **HTML5, CSS3, JavaScript thuần** (tông sáng nền trắng, màu chủ đạo đỏ `#ee1d23`) kết hợp cơ sở dữ liệu **SQLite** (`sql.js` WebAssembly + file vật lý `db/vietjet.db`) và gửi email xác nhận qua **EmailJS** không cần backend nặng.
+Website lĩnh vực du lịch **Vietjet** được xây dựng bằng **HTML5, CSS3, JavaScript thuần** (tông sáng nền trắng, màu chủ đạo đỏ `#ee1d23`) kết hợp cơ sở dữ liệu trực tuyến **Supabase PostgreSQL** (`https://geopvieetgkrpkdoevgb.supabase.co`), tầng truy vấn nhanh phía client `sql.js` (kèm bản sao lưu offline `db/vietjet.db`) và gửi email xác nhận qua **EmailJS**.
 
 ## Các Trang Chính
 

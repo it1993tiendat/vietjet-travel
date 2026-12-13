@@ -5,15 +5,23 @@
    ========================================================================== */
 
 import {
+  addAirlineRecord,
+  deleteBookingOrder,
+  deleteFlightRecord,
+  deleteTourRecord,
   exportDatabaseFile,
   getLocalSyncDbPath,
+  getSupabaseUrl,
   importDatabaseFromFile,
   initDB,
   isLocalSyncServerActive,
+  isSupabaseOnline,
   linkLocalDatabaseFile,
   queryAll,
   queryOne,
-  runAndPersist,
+  saveFlightRecord,
+  saveTourRecord,
+  toggleTourFeaturedStatus,
 } from '../db.js';
 import { showToast } from '../layout.js';
 import {
@@ -386,14 +394,17 @@ function renderBookingsTable() {
     btn.addEventListener('click', async () => {
       const id = Number(btn.getAttribute('data-id'));
       const code = btn.getAttribute('data-code');
-      await runAndPersist('DELETE FROM booking_items WHERE booking_id = ?', [id]);
-      await runAndPersist('DELETE FROM bookings WHERE id = ?', [id]);
-      showToast({
-        title: 'Đã xóa đơn đăng ký',
-        message: `Đơn ${code} đã được xóa khỏi cơ sở dữ liệu SQLite.`,
-        type: 'info',
-      });
-      renderActiveTab();
+      try {
+        await deleteBookingOrder(id);
+        showToast({
+          title: 'Đã xóa đơn đăng ký',
+          message: `Đơn ${code} đã được xóa khỏi cơ sở dữ liệu.`,
+          type: 'info',
+        });
+        renderActiveTab();
+      } catch (err) {
+        showToast({ title: 'Lỗi xóa đơn đăng ký', message: err.message, type: 'error' });
+      }
     });
   });
 }
@@ -531,10 +542,13 @@ function renderFlightsTable() {
     btn.addEventListener('click', async () => {
       const id = Number(btn.getAttribute('data-id'));
       const num = btn.getAttribute('data-num');
-      await runAndPersist("DELETE FROM cart_items WHERE item_type = 'flight' AND item_id = ?", [id]);
-      await runAndPersist('DELETE FROM flights WHERE id = ?', [id]);
-      showToast({ title: 'Đã xóa chuyến bay', message: `Chuyến bay ${num} đã được xóa.`, type: 'info' });
-      renderActiveTab();
+      try {
+        await deleteFlightRecord(id);
+        showToast({ title: 'Đã xóa chuyến bay', message: `Chuyến bay ${num} đã được xóa.`, type: 'info' });
+        renderActiveTab();
+      } catch (err) {
+        showToast({ title: 'Lỗi xóa chuyến bay', message: err.message, type: 'error' });
+      }
     });
   });
 }
@@ -669,13 +683,17 @@ function renderToursTable() {
     btn.addEventListener('click', async () => {
       const id = Number(btn.getAttribute('data-tour-id'));
       const nextVal = Number(btn.getAttribute('data-featured')) === 1 ? 0 : 1;
-      await runAndPersist('UPDATE tours SET is_featured = ? WHERE id = ?', [nextVal, id]);
-      showToast({
-        title: 'Đã cập nhật Tour nổi bật',
-        message: nextVal === 1 ? 'Tour đã được bật hiển thị trên Trang chủ.' : 'Đã tắt trạng thái nổi bật Trang chủ.',
-        type: 'success',
-      });
-      renderActiveTab();
+      try {
+        await toggleTourFeaturedStatus(id, nextVal === 1);
+        showToast({
+          title: 'Đã cập nhật Tour nổi bật',
+          message: nextVal === 1 ? 'Tour đã được bật hiển thị trên Trang chủ.' : 'Đã tắt trạng thái nổi bật Trang chủ.',
+          type: 'success',
+        });
+        renderActiveTab();
+      } catch (err) {
+        showToast({ title: 'Lỗi cập nhật Tour', message: err.message, type: 'error' });
+      }
     });
   });
 
@@ -690,10 +708,13 @@ function renderToursTable() {
     btn.addEventListener('click', async () => {
       const id = Number(btn.getAttribute('data-id'));
       const title = btn.getAttribute('data-title');
-      await runAndPersist("DELETE FROM cart_items WHERE item_type = 'tour' AND item_id = ?", [id]);
-      await runAndPersist('DELETE FROM tours WHERE id = ?', [id]);
-      showToast({ title: 'Đã xóa tour', message: title, type: 'info' });
-      renderActiveTab();
+      try {
+        await deleteTourRecord(id);
+        showToast({ title: 'Đã xóa tour', message: title, type: 'info' });
+        renderActiveTab();
+      } catch (err) {
+        showToast({ title: 'Lỗi xóa Tour', message: err.message, type: 'error' });
+      }
     });
   });
 }
@@ -787,46 +808,35 @@ function bindAdminEvents() {
     }
 
     try {
-      if (id) {
-        await runAndPersist(
-          `UPDATE flights SET
-            flight_number = ?, airline_id = ?, origin_code = ?, origin_city = ?,
-            destination_code = ?, destination_city = ?, departure_date = ?,
-            departure_time = ?, arrival_time = ?, duration_minutes = ?,
-            trip_type = ?, is_direct = ?, is_multi_city = ?, aircraft_type = ?,
-            price_economy = ?, price_business = ?, has_business = ?
-           WHERE id = ?`,
-          [
-            flightNumber, airlineId, originCode, getAirportCity(originCode),
-            destCode, getAirportCity(destCode), departureDate,
-            departureTime, arrivalTime, durationMinutes,
-            tripType, isDirect, isMulti, aircraftType,
-            priceEco, priceBiz, hasBiz, Number(id),
-          ]
-        );
-        showToast({ title: 'Đã cập nhật chuyến bay!', message: `${flightNumber} đã lưu vào SQLite.`, type: 'success' });
-      } else {
-        await runAndPersist(
-          `INSERT INTO flights (
-            flight_number, airline_id, origin_code, origin_city,
-            destination_code, destination_city, departure_date,
-            departure_time, arrival_time, duration_minutes,
-            trip_type, is_direct, is_multi_city, aircraft_type,
-            price_economy, price_business, has_economy, has_business,
-            services_economy_json, services_business_json
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)`,
-          [
-            flightNumber, airlineId, originCode, getAirportCity(originCode),
-            destCode, getAirportCity(destCode), departureDate,
-            departureTime, arrivalTime, durationMinutes,
-            tripType, isDirect, isMulti, aircraftType,
-            priceEco, priceBiz, hasBiz,
-            JSON.stringify(DEFAULT_ECO_SERVICES),
-            JSON.stringify(DEFAULT_BIZ_SERVICES),
-          ]
-        );
-        showToast({ title: 'Đã thêm chuyến bay mới!', message: `${flightNumber} đã lưu vào SQLite.`, type: 'success' });
-      }
+      await saveFlightRecord(
+        {
+          flightNumber,
+          airlineId,
+          originCode,
+          originCity: getAirportCity(originCode),
+          destinationCode: destCode,
+          destinationCity: getAirportCity(destCode),
+          departureDate,
+          departureTime,
+          arrivalTime,
+          durationMinutes,
+          tripType,
+          isDirect: Boolean(isDirect),
+          isMultiCity: Boolean(isMulti),
+          aircraftType,
+          priceEconomy: priceEco,
+          priceBusiness: priceBiz,
+          hasBusiness: Boolean(hasBiz),
+          servicesEconomy: DEFAULT_ECO_SERVICES,
+          servicesBusiness: DEFAULT_BIZ_SERVICES,
+        },
+        id ? Number(id) : null
+      );
+      showToast({
+        title: id ? 'Đã cập nhật chuyến bay!' : 'Đã thêm chuyến bay mới!',
+        message: `${flightNumber} đã lưu đồng bộ lên ${isSupabaseOnline() ? 'Supabase Online' : 'SQLite'}.`,
+        type: 'success',
+      });
       closeModal('modal-flight-form');
       renderActiveTab();
     } catch (err) {
@@ -875,40 +885,35 @@ function bindAdminEvents() {
       });
 
     try {
-      if (id) {
-        await runAndPersist(
-          `UPDATE tours SET
-            title = ?, travel_agency = ?, thumbnail_url = ?, duration_text = ?,
-            days = ?, nights = ?, price = ?, airline_id = ?,
-            origin_code = ?, origin_city = ?, destination_code = ?, destination_city = ?,
-            departure_date = ?, departure_time = ?, flight_duration_minutes = ?,
-            aircraft_type = ?, services_json = ?, itinerary_json = ?, is_featured = ?
-           WHERE id = ?`,
-          [
-            title, agency, thumb, durationText, days, nights, price, airlineId,
-            originCode, getAirportCity(originCode), destCode, getAirportCity(destCode),
-            date, time, flightDur, aircraft,
-            JSON.stringify(services), JSON.stringify(itinerary), isFeatured, Number(id),
-          ]
-        );
-        showToast({ title: 'Đã cập nhật Tour!', message: title, type: 'success' });
-      } else {
-        await runAndPersist(
-          `INSERT INTO tours (
-            title, travel_agency, thumbnail_url, duration_text, days, nights,
-            price, airline_id, origin_code, origin_city, destination_code, destination_city,
-            departure_date, departure_time, flight_duration_minutes, aircraft_type,
-            services_json, itinerary_json, is_featured
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          [
-            title, agency, thumb, durationText, days, nights, price, airlineId,
-            originCode, getAirportCity(originCode), destCode, getAirportCity(destCode),
-            date, time, flightDur, aircraft,
-            JSON.stringify(services), JSON.stringify(itinerary), isFeatured,
-          ]
-        );
-        showToast({ title: 'Đã thêm Tour du lịch mới!', message: title, type: 'success' });
-      }
+      await saveTourRecord(
+        {
+          title,
+          travelAgency: agency,
+          thumbnailUrl: thumb,
+          durationText,
+          days,
+          nights,
+          price,
+          airlineId,
+          originCode,
+          originCity: getAirportCity(originCode),
+          destinationCode: destCode,
+          destinationCity: getAirportCity(destCode),
+          departureDate: date,
+          departureTime: time,
+          flightDurationMinutes: flightDur,
+          aircraftType: aircraft,
+          services,
+          itinerary,
+          isFeatured: Boolean(isFeatured),
+        },
+        id ? Number(id) : null
+      );
+      showToast({
+        title: id ? 'Đã cập nhật Tour!' : 'Đã thêm Tour du lịch mới!',
+        message: `${title} đã lưu lên ${isSupabaseOnline() ? 'Supabase Online' : 'SQLite'}.`,
+        type: 'success',
+      });
       closeModal('modal-tour-form');
       renderActiveTab();
     } catch (err) {
@@ -925,10 +930,7 @@ function bindAdminEvents() {
     const logo = document.getElementById('airline-logo').value.trim() || 'images/vietjet-logo.jpg';
 
     try {
-      await runAndPersist(
-        'INSERT INTO airlines (code, name, logo_url, country) VALUES (?, ?, ?, ?)',
-        [code, name, logo, country]
-      );
+      await addAirlineRecord({ code, name, logoUrl: logo, country });
       e.target.reset();
       document.getElementById('airline-logo').value = 'images/vietjet-logo.jpg';
       showToast({ title: 'Đã thêm hãng hàng không!', message: `${name} (${code})`, type: 'success' });
@@ -990,9 +992,20 @@ async function enterAdminShell() {
 
   try {
     await initDB();
-    if (isLocalSyncServerActive()) {
-      const statusEl = document.getElementById('admin-db-status');
-      const linkBtn = document.getElementById('admin-link-db-btn');
+    const statusEl = document.getElementById('admin-db-status');
+    const linkBtn = document.getElementById('admin-link-db-btn');
+    if (isSupabaseOnline()) {
+      const localNote = isLocalSyncServerActive()
+        ? ` + sao lưu local <code>${escapeHTML(getLocalSyncDbPath())}</code>`
+        : '';
+      if (statusEl) {
+        statusEl.innerHTML = `<strong style="color: var(--color-success);">☁ Đang kết nối trực tuyến Supabase PostgreSQL:</strong> <code>${escapeHTML(getSupabaseUrl().replace('https://', ''))}</code>${localNote} — mọi thao tác Thêm / Sửa / Xóa đều lưu trực tiếp lên DB online ngay lập tức!`;
+      }
+      if (linkBtn) {
+        linkBtn.textContent = '☁ Supabase Online';
+        linkBtn.disabled = true;
+      }
+    } else if (isLocalSyncServerActive()) {
       if (statusEl) {
         statusEl.innerHTML = `<strong style="color: var(--color-success);">✓ Đang tự động ghi trực tiếp xuống ổ đĩa:</strong> <code>${escapeHTML(getLocalSyncDbPath())}</code> — mọi thao tác Thêm / Sửa / Xóa sẽ lưu thẳng vào file SQLite ngay lập tức!`;
       }
