@@ -14,7 +14,6 @@ import {
   linkLocalDatabaseFile,
   queryAll,
   removeCartItem,
-  updateBookingEmailStatus,
   updateCartItemQty,
 } from '../db.js';
 import { sendBookingConfirmationEmail } from '../email-service.js';
@@ -384,19 +383,7 @@ function bindEvents() {
         unit_price: Number(row.unit_price),
       }));
 
-      // 1. Insert booking + booking_items directly into Supabase Online (and mirror locally)
-      const bookingId = await createBookingOrder({
-        bookingCode,
-        customerName: formData.name,
-        customerEmail: formData.email,
-        customerPhone: formData.phone,
-        customerIdNumber: formData.idNumber,
-        notes: formData.notes,
-        totalAmount,
-        items: snapshotItems,
-      });
-
-      // 2. Dispatch EmailJS confirmation email from nvhai061993@gmail.com -> customer email
+      // 1. Dispatch EmailJS confirmation email from nvhai061993@gmail.com -> customer email
       const emailResult = await sendBookingConfirmationEmail({
         bookingCode,
         customerName: formData.name,
@@ -408,8 +395,20 @@ function bindEvents() {
         totalAmount,
       });
 
-      // 3. Update email_status & clear cart_items on Supabase + local mirror
-      await updateBookingEmailStatus(bookingId, emailResult.status);
+      // 2. Atomically insert booking + booking_items via validated RPC (zero PII exposure to anon)
+      await createBookingOrder({
+        bookingCode,
+        customerName: formData.name,
+        customerEmail: formData.email,
+        customerPhone: formData.phone,
+        customerIdNumber: formData.idNumber,
+        notes: formData.notes,
+        totalAmount,
+        emailStatus: emailResult.status,
+        items: snapshotItems,
+      });
+
+      // 3. Clear session cart_items on Supabase + local cache
       await clearCartItems();
 
       document.getElementById('booking-form').reset();

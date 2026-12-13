@@ -12,7 +12,7 @@ Website lĩnh vực du lịch **Vietjet** được xây dựng bằng **HTML5, C
 | **Tour du lịch** | `tours.html` | Lọc SQLite theo giá tăng/giảm, hãng hàng không, khung giờ cất cánh |
 | **Chi tiết Tour** | `tour-detail.html` | Thông tin chuyến bay đi kèm, loại máy bay, lịch trình chi tiết từng ngày (timeline) và lưu vào Giỏ hàng |
 | **Giỏ hàng & Đăng ký** | `cart.html` | Xem/xóa từng mục hoặc xóa toàn bộ giỏ hàng, nhập thông tin cá nhân, hoàn tất đặt chỗ & gửi email xác nhận từ `nvhai061993@gmail.com` |
-| **Quản trị Admin** | `admin.html` | Đăng nhập quản trị (`admin` / `vietjet123`), Dashboard thống kê, quản lý Đơn đăng ký, CRUD Chuyến bay/Tour/Hãng bay, đồng bộ `db/vietjet.db` |
+| **Quản trị Admin** | `admin.html` | Xác thực qua **Supabase Auth** (JWT + RLS, không lưu user/pass ở frontend), Dashboard thống kê, quản lý Đơn đăng ký, CRUD Chuyến bay/Tour/Hãng bay, đổi mật khẩu trực tiếp trên backend |
 
 ## Cách Chạy Cục Bộ (Tự Động Ghi Trực Tiếp Xuống `db/vietjet.db`)
 
@@ -24,7 +24,7 @@ py server.py
 
 Sau đó mở trình duyệt:
 - **Website khách hàng:** `http://localhost:8088`
-- **Trang quản trị Admin:** `http://localhost:8088/admin.html` (`admin` / `vietjet123`)
+- **Trang quản trị Admin:** `http://localhost:8088/admin.html` *(đăng nhập bằng tài khoản quản trị lưu trên Supabase Auth — Authentication → Users)*
 - **Mở Database bằng phần mềm SQLite:** mở trực tiếp file `db/vietjet.db` (DB Browser for SQLite / SQLiteStudio / DBeaver).
 
 ## Cấu Hình Gửi Email Thật (EmailJS)

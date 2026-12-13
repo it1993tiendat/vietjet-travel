@@ -19,7 +19,7 @@ import {
   loadAllTablesFromSupabase,
   sbDeleteWhere,
   sbInsertRow,
-  sbInsertRows,
+  sbRpc,
   sbUpdateById,
 } from './supabase-client.js';
 
@@ -426,7 +426,14 @@ function isValidVietjetDB(candidate) {
   }
 }
 
-export async function initDB() {
+export async function initDB({ includeAdminTables = false, forceReload = false } = {}) {
+  if (forceReload) {
+    if (dbInstance) {
+      dbInstance.close();
+      dbInstance = null;
+    }
+    initPromise = null;
+  }
   if (dbInstance) return dbInstance;
   if (initPromise) return initPromise;
 
@@ -445,13 +452,15 @@ export async function initDB() {
     // 1. Primary Source of Truth: Live Online Supabase PostgreSQL
     if (isSupabaseConfigured()) {
       try {
-        const snapshot = await loadAllTablesFromSupabase();
+        const snapshot = await loadAllTablesFromSupabase({ includeAdminTables });
         const freshDb = new SQL.Database();
         hydrateSQLiteFromSupabaseSnapshot(freshDb, snapshot);
         dbInstance = freshDb;
         supabaseOnlineActive = true;
-        // Silently mirror snapshot locally (IndexedDB + local db/vietjet.db if server.py running)
-        persistLocalMirror().catch(() => {});
+        // Mirror local snapshot only when we have full tables (avoid overwriting local bookings from anon view)
+        if (includeAdminTables) {
+          persistLocalMirror().catch(() => {});
+        }
         return dbInstance;
       } catch (err) {
         console.warn('Không thể kết nối Supabase online, tự động dùng bản SQLite cục bộ:', err);
@@ -676,72 +685,51 @@ export async function createBookingOrder({
   customerIdNumber,
   notes,
   totalAmount,
+  emailStatus = 'pending',
   items,
 }) {
   if (supabaseOnlineActive) {
-    const insertedBooking = await sbInsertRow('bookings', {
-      booking_code: bookingCode,
-      customer_name: customerName,
-      customer_email: customerEmail,
-      customer_phone: customerPhone,
-      customer_id_number: customerIdNumber,
-      notes: notes || '',
-      total_amount: Number(totalAmount),
-      sender_email: 'nvhai061993@gmail.com',
-      email_status: 'pending',
-    });
-
-    const bookingId = insertedBooking.id;
-    const insertedItems = await sbInsertRows(
-      'booking_items',
-      items.map((item) => ({
-        booking_id: bookingId,
+    const result = await sbRpc('submit_public_booking', {
+      p_booking_code: bookingCode,
+      p_customer_name: customerName,
+      p_customer_email: customerEmail,
+      p_customer_phone: customerPhone,
+      p_customer_id_number: customerIdNumber,
+      p_notes: notes || '',
+      p_total_amount: Number(totalAmount),
+      p_email_status: emailStatus,
+      p_items: items.map((item) => ({
         item_type: item.item_type,
         item_id: Number(item.item_id),
         title_snapshot: item.title_snapshot,
         fare_class: item.fare_class ?? null,
         quantity: Number(item.quantity),
         unit_price: Number(item.unit_price),
-      }))
-    );
+      })),
+    });
 
-    dbInstance.run(
-      `INSERT INTO bookings (
-        id, booking_code, customer_name, customer_email, customer_phone,
-        customer_id_number, notes, total_amount, sender_email, email_status, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'nvhai061993@gmail.com', 'pending', ?)`,
-      [
-        bookingId,
-        bookingCode,
-        customerName,
-        customerEmail,
-        customerPhone,
-        customerIdNumber,
-        notes || '',
-        Number(totalAmount),
-        formatIsoToLocalTimestamp(insertedBooking.created_at),
-      ]
-    );
-
-    for (const bi of insertedItems) {
+    const bookingId = result?.id;
+    if (bookingId) {
       dbInstance.run(
-        `INSERT INTO booking_items (
-          id, booking_id, item_type, item_id, title_snapshot, fare_class, quantity, unit_price
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT OR REPLACE INTO bookings (
+          id, booking_code, customer_name, customer_email, customer_phone,
+          customer_id_number, notes, total_amount, sender_email, email_status, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'nvhai061993@gmail.com', ?, ?)`,
         [
-          bi.id,
           bookingId,
-          bi.item_type,
-          bi.item_id,
-          bi.title_snapshot,
-          bi.fare_class ?? null,
-          bi.quantity,
-          bi.unit_price,
+          bookingCode,
+          customerName,
+          customerEmail,
+          customerPhone,
+          customerIdNumber,
+          notes || '',
+          Number(totalAmount),
+          emailStatus,
+          formatIsoToLocalTimestamp(result.created_at),
         ]
       );
     }
 
-    await persistLocalMirror();
     return bookingId;
   }
 
@@ -750,7 +738,7 @@ export async function createBookingOrder({
     `INSERT INTO bookings (
       booking_code, customer_name, customer_email, customer_phone,
       customer_id_number, notes, total_amount, sender_email, email_status
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, 'nvhai061993@gmail.com', 'pending')`,
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, 'nvhai061993@gmail.com', ?)`,
     [
       bookingCode,
       customerName,
@@ -759,6 +747,7 @@ export async function createBookingOrder({
       customerIdNumber,
       notes || '',
       Number(totalAmount),
+      emailStatus,
     ]
   );
 
@@ -783,15 +772,19 @@ export async function createBookingOrder({
 
 export async function updateBookingEmailStatus(bookingId, status) {
   if (supabaseOnlineActive) {
-    await sbUpdateById('bookings', bookingId, { email_status: status });
+    await sbUpdateById('bookings', bookingId, { email_status: status }, { useAdminAuth: true });
   }
   await runAndPersist('UPDATE bookings SET email_status = ? WHERE id = ?', [status, Number(bookingId)]);
 }
 
 export async function deleteBookingOrder(bookingId) {
   if (supabaseOnlineActive) {
-    await sbDeleteWhere('booking_items', `booking_id=eq.${encodeURIComponent(bookingId)}`);
-    await sbDeleteWhere('bookings', `id=eq.${encodeURIComponent(bookingId)}`);
+    await sbDeleteWhere('booking_items', `booking_id=eq.${encodeURIComponent(bookingId)}`, {
+      useAdminAuth: true,
+    });
+    await sbDeleteWhere('bookings', `id=eq.${encodeURIComponent(bookingId)}`, {
+      useAdminAuth: true,
+    });
   }
   await runAndPersist('DELETE FROM booking_items WHERE booking_id = ?', [Number(bookingId)]);
   await runAndPersist('DELETE FROM bookings WHERE id = ?', [Number(bookingId)]);
@@ -821,7 +814,7 @@ export async function saveFlightRecord(data, existingId = null) {
 
   if (existingId) {
     if (supabaseOnlineActive) {
-      await sbUpdateById('flights', existingId, sbPayload);
+      await sbUpdateById('flights', existingId, sbPayload, { useAdminAuth: true });
     }
     await runAndPersist(
       `UPDATE flights SET
@@ -846,7 +839,7 @@ export async function saveFlightRecord(data, existingId = null) {
   sbPayload.services_business = data.servicesBusiness;
 
   if (supabaseOnlineActive) {
-    const inserted = await sbInsertRow('flights', sbPayload);
+    const inserted = await sbInsertRow('flights', sbPayload, { useAdminAuth: true });
     await runAndPersist(
       `INSERT INTO flights (
         id, flight_number, airline_id, origin_code, origin_city,
@@ -890,8 +883,12 @@ export async function saveFlightRecord(data, existingId = null) {
 
 export async function deleteFlightRecord(flightId) {
   if (supabaseOnlineActive) {
-    await sbDeleteWhere('cart_items', `item_type=eq.flight&item_id=eq.${encodeURIComponent(flightId)}`);
-    await sbDeleteWhere('flights', `id=eq.${encodeURIComponent(flightId)}`);
+    await sbDeleteWhere('cart_items', `item_type=eq.flight&item_id=eq.${encodeURIComponent(flightId)}`, {
+      useAdminAuth: true,
+    });
+    await sbDeleteWhere('flights', `id=eq.${encodeURIComponent(flightId)}`, {
+      useAdminAuth: true,
+    });
   }
   await runAndPersist("DELETE FROM cart_items WHERE item_type = 'flight' AND item_id = ?", [Number(flightId)]);
   await runAndPersist('DELETE FROM flights WHERE id = ?', [Number(flightId)]);
@@ -922,7 +919,7 @@ export async function saveTourRecord(data, existingId = null) {
 
   if (existingId) {
     if (supabaseOnlineActive) {
-      await sbUpdateById('tours', existingId, sbPayload);
+      await sbUpdateById('tours', existingId, sbPayload, { useAdminAuth: true });
     }
     await runAndPersist(
       `UPDATE tours SET
@@ -945,7 +942,7 @@ export async function saveTourRecord(data, existingId = null) {
   }
 
   if (supabaseOnlineActive) {
-    const inserted = await sbInsertRow('tours', sbPayload);
+    const inserted = await sbInsertRow('tours', sbPayload, { useAdminAuth: true });
     await runAndPersist(
       `INSERT INTO tours (
         id, title, travel_agency, thumbnail_url, duration_text, days, nights,
@@ -983,15 +980,19 @@ export async function saveTourRecord(data, existingId = null) {
 
 export async function toggleTourFeaturedStatus(tourId, isFeatured) {
   if (supabaseOnlineActive) {
-    await sbUpdateById('tours', tourId, { is_featured: Boolean(isFeatured) });
+    await sbUpdateById('tours', tourId, { is_featured: Boolean(isFeatured) }, { useAdminAuth: true });
   }
   await runAndPersist('UPDATE tours SET is_featured = ? WHERE id = ?', [isFeatured ? 1 : 0, Number(tourId)]);
 }
 
 export async function deleteTourRecord(tourId) {
   if (supabaseOnlineActive) {
-    await sbDeleteWhere('cart_items', `item_type=eq.tour&item_id=eq.${encodeURIComponent(tourId)}`);
-    await sbDeleteWhere('tours', `id=eq.${encodeURIComponent(tourId)}`);
+    await sbDeleteWhere('cart_items', `item_type=eq.tour&item_id=eq.${encodeURIComponent(tourId)}`, {
+      useAdminAuth: true,
+    });
+    await sbDeleteWhere('tours', `id=eq.${encodeURIComponent(tourId)}`, {
+      useAdminAuth: true,
+    });
   }
   await runAndPersist("DELETE FROM cart_items WHERE item_type = 'tour' AND item_id = ?", [Number(tourId)]);
   await runAndPersist('DELETE FROM tours WHERE id = ?', [Number(tourId)]);
@@ -999,12 +1000,16 @@ export async function deleteTourRecord(tourId) {
 
 export async function addAirlineRecord({ code, name, logoUrl, country }) {
   if (supabaseOnlineActive) {
-    const inserted = await sbInsertRow('airlines', {
-      code,
-      name,
-      logo_url: logoUrl,
-      country,
-    });
+    const inserted = await sbInsertRow(
+      'airlines',
+      {
+        code,
+        name,
+        logo_url: logoUrl,
+        country,
+      },
+      { useAdminAuth: true }
+    );
     await runAndPersist(
       'INSERT INTO airlines (id, code, name, logo_url, country) VALUES (?, ?, ?, ?, ?)',
       [inserted.id, code, name, logoUrl, country]

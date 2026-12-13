@@ -28,18 +28,32 @@
 
       <form id="admin-login-form" style="display: flex; flex-direction: column; gap: 14px;">
         <div class="form-group">
-          <label for="admin-username" class="form-label">Tài khoản quản trị</label>
-          <input type="text" id="admin-username" class="form-control" value="admin" required />
+          <label for="admin-email" class="form-label">Email quản trị</label>
+          <input
+            type="email"
+            id="admin-email"
+            class="form-control"
+            placeholder="Nhập email quản trị Supabase"
+            autocomplete="email"
+            required
+          />
         </div>
 
         <div class="form-group">
           <label for="admin-password" class="form-label">Mật khẩu</label>
-          <input type="password" id="admin-password" class="form-control" value="vietjet123" required />
+          <input
+            type="password"
+            id="admin-password"
+            class="form-control"
+            placeholder="Nhập mật khẩu"
+            autocomplete="current-password"
+            required
+          />
         </div>
 
         <span class="form-error" id="admin-login-error"></span>
 
-        <button type="submit" class="btn btn--primary btn--lg btn--full">
+        <button type="submit" id="admin-login-submit-btn" class="btn btn--primary btn--lg btn--full">
           Đăng nhập Quản trị
         </button>
 
@@ -47,8 +61,7 @@
       </form>
 
       <div class="admin-login-hint">
-        <strong>Tài khoản demo cục bộ:</strong> <code>admin</code> / <code>vietjet123</code><br />
-        Dữ liệu kết nối trực tiếp cơ sở dữ liệu SQLite <code>db/vietjet.db</code>.
+        🔒 Xác thực trực tiếp qua <strong>Supabase Auth</strong> (tài khoản &amp; mật khẩu mã hóa lưu trên backend Supabase, không lưu trong mã nguồn frontend).
       </div>
     </div>
   </section>
@@ -93,6 +106,8 @@
       </nav>
 
       <div class="admin-sidebar__footer">
+        <div id="admin-current-email" style="font-size: 0.78rem; color: var(--color-text-muted); padding: 4px 6px; word-break: break-all;"></div>
+        <button type="button" id="open-change-password-btn" class="btn btn--ghost btn--sm btn--full">🔑 Đổi mật khẩu</button>
         <a href="index.html" class="btn btn--outline btn--sm btn--full">🌐 Xem Website Khách</a>
         <button type="button" id="admin-logout-btn" class="btn btn--ghost btn--sm btn--full">🚪 Đăng xuất</button>
       </div>
@@ -337,6 +352,31 @@
           </div>
         </section>
       </main>
+    </div>
+  </div>
+
+  <!-- MODAL: Change Admin Password (Supabase Auth Backend) -->
+  <div id="modal-change-password" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card" style="max-width: 440px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+        <h2 style="font-size: 1.18rem; font-weight: 800;">🔑 Đổi Mật Khẩu Quản Trị</h2>
+        <button type="button" class="btn btn--ghost btn--sm" data-close-modal="modal-change-password">✕ Đóng</button>
+      </div>
+      <form id="admin-change-password-form" style="display: flex; flex-direction: column; gap: 14px;">
+        <div class="form-group">
+          <label class="form-label" for="new-admin-password">Mật khẩu mới (tối thiểu 8 ký tự) *</label>
+          <input type="password" id="new-admin-password" class="form-control" minlength="8" autocomplete="new-password" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="confirm-admin-password">Nhập lại mật khẩu mới *</label>
+          <input type="password" id="confirm-admin-password" class="form-control" minlength="8" autocomplete="new-password" required />
+        </div>
+        <span class="form-error" id="change-pass-error"></span>
+        <div style="display: flex; justify-content: flex-end; gap: 10px;">
+          <button type="button" class="btn btn--ghost" data-close-modal="modal-change-password">Hủy</button>
+          <button type="submit" id="save-new-password-btn" class="btn btn--primary">Cập nhật mật khẩu</button>
+        </div>
+      </form>
     </div>
   </div>
 

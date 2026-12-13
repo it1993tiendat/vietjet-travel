@@ -23,6 +23,12 @@ import {
   saveTourRecord,
   toggleTourFeaturedStatus,
 } from '../db.js';
+import {
+  sbAuthSignIn,
+  sbAuthSignOut,
+  sbAuthUpdatePassword,
+  sbAuthVerifyAdminSession,
+} from '../supabase-client.js';
 import { showToast } from '../layout.js';
 import {
   AIRPORTS,
@@ -32,10 +38,6 @@ import {
   formatVND,
   parseJSONSafe,
 } from '../utils.js';
-
-const AUTH_KEY = 'vietjet_admin_authenticated';
-const ADMIN_USER = 'admin';
-const ADMIN_PASS = 'vietjet123';
 
 const TAB_TITLES = {
   dashboard: 'Tổng Quan Hệ Thống',
@@ -761,10 +763,54 @@ function bindAdminEvents() {
     document.getElementById('admin-sidebar')?.classList.toggle('is-open');
   });
 
-  document.getElementById('admin-logout-btn')?.addEventListener('click', () => {
-    sessionStorage.removeItem(AUTH_KEY);
+  document.getElementById('admin-logout-btn')?.addEventListener('click', async () => {
+    await sbAuthSignOut();
     document.getElementById('admin-shell').classList.add('hidden');
     document.getElementById('admin-login-screen').classList.remove('hidden');
+    document.getElementById('admin-password').value = '';
+    showToast({ title: 'Đã đăng xuất', message: 'Phiên đăng nhập Quản trị đã được đóng an toàn.', type: 'info' });
+  });
+
+  document.getElementById('open-change-password-btn')?.addEventListener('click', () => {
+    document.getElementById('admin-change-password-form')?.reset();
+    document.getElementById('change-pass-error').textContent = '';
+    openModal('modal-change-password');
+  });
+
+  document.getElementById('admin-change-password-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const pass1 = document.getElementById('new-admin-password').value;
+    const pass2 = document.getElementById('confirm-admin-password').value;
+    const errEl = document.getElementById('change-pass-error');
+    const saveBtn = document.getElementById('save-new-password-btn');
+
+    if (pass1.length < 8) {
+      errEl.textContent = 'Mật khẩu mới phải có tối thiểu 8 ký tự.';
+      return;
+    }
+    if (pass1 !== pass2) {
+      errEl.textContent = 'Mật khẩu nhập lại không khớp.';
+      return;
+    }
+
+    errEl.textContent = '';
+    saveBtn.disabled = true;
+    saveBtn.textContent = 'Đang cập nhật...';
+
+    try {
+      await sbAuthUpdatePassword(pass1);
+      closeModal('modal-change-password');
+      showToast({
+        title: 'Đã đổi mật khẩu thành công!',
+        message: 'Mật khẩu mới đã được mã hóa lưu trực tiếp trên Supabase Auth.',
+        type: 'success',
+      });
+    } catch (err) {
+      errEl.textContent = err.message;
+    } finally {
+      saveBtn.disabled = false;
+      saveBtn.textContent = 'Cập nhật mật khẩu';
+    }
   });
 
   // Close modal buttons
@@ -985,13 +1031,18 @@ function bindAdminEvents() {
   });
 }
 
-/* ---------- Bootstrap & Login Gate ---------- */
-async function enterAdminShell() {
+/* ---------- Bootstrap & Backend Supabase Auth Gate ---------- */
+async function enterAdminShell(adminUser) {
   document.getElementById('admin-login-screen').classList.add('hidden');
   document.getElementById('admin-shell').classList.remove('hidden');
 
+  const emailLabel = document.getElementById('admin-current-email');
+  if (emailLabel && adminUser?.email) {
+    emailLabel.textContent = `👤 ${adminUser.email}`;
+  }
+
   try {
-    await initDB();
+    await initDB({ includeAdminTables: true, forceReload: true });
     const statusEl = document.getElementById('admin-db-status');
     const linkBtn = document.getElementById('admin-link-db-btn');
     if (isSupabaseOnline()) {
@@ -999,10 +1050,10 @@ async function enterAdminShell() {
         ? ` + sao lưu local <code>${escapeHTML(getLocalSyncDbPath())}</code>`
         : '';
       if (statusEl) {
-        statusEl.innerHTML = `<strong style="color: var(--color-success);">☁ Đang kết nối trực tuyến Supabase PostgreSQL:</strong> <code>${escapeHTML(getSupabaseUrl().replace('https://', ''))}</code>${localNote} — mọi thao tác Thêm / Sửa / Xóa đều lưu trực tiếp lên DB online ngay lập tức!`;
+        statusEl.innerHTML = `<strong style="color: var(--color-success);">☁ Đã xác thực Admin qua Supabase Auth &amp; kết nối PostgreSQL:</strong> <code>${escapeHTML(getSupabaseUrl().replace('https://', ''))}</code>${localNote}`;
       }
       if (linkBtn) {
-        linkBtn.textContent = '☁ Supabase Online';
+        linkBtn.textContent = '🔒 Supabase Auth + RLS';
         linkBtn.disabled = true;
       }
     } else if (isLocalSyncServerActive()) {
@@ -1017,31 +1068,46 @@ async function enterAdminShell() {
     renderActiveTab();
   } catch (err) {
     console.error(err);
-    showToast({ title: 'Lỗi khởi tạo SQLite', message: err.message, type: 'error' });
+    showToast({ title: 'Lỗi khởi tạo cơ sở dữ liệu', message: err.message, type: 'error' });
   }
 }
 
-function init() {
+async function init() {
   bindAdminEvents();
 
   const loginForm = document.getElementById('admin-login-form');
-  loginForm?.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const u = document.getElementById('admin-username').value.trim();
-    const p = document.getElementById('admin-password').value;
-    const errEl = document.getElementById('admin-login-error');
+  const submitBtn = document.getElementById('admin-login-submit-btn');
+  const errEl = document.getElementById('admin-login-error');
 
-    if (u === ADMIN_USER && p === ADMIN_PASS) {
-      errEl.textContent = '';
-      sessionStorage.setItem(AUTH_KEY, '1');
-      enterAdminShell();
-    } else {
-      errEl.textContent = 'Sai tài khoản hoặc mật khẩu! (Mặc định: admin / vietjet123)';
+  loginForm?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const email = document.getElementById('admin-email').value.trim();
+    const password = document.getElementById('admin-password').value;
+
+    errEl.textContent = '';
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Đang xác thực với Supabase...';
+
+    try {
+      const adminUser = await sbAuthSignIn(email, password);
+      await enterAdminShell(adminUser);
+    } catch (err) {
+      const rawMsg = String(err.message || '');
+      if (rawMsg.toLowerCase().includes('invalid login credentials')) {
+        errEl.textContent = 'Sai email hoặc mật khẩu quản trị!';
+      } else {
+        errEl.textContent = rawMsg || 'Đăng nhập thất bại. Vui lòng thử lại.';
+      }
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Đăng nhập Quản trị';
     }
   });
 
-  if (sessionStorage.getItem(AUTH_KEY) === '1') {
-    enterAdminShell();
+  // Verify existing JWT session live against Supabase Auth server
+  const verifiedAdmin = await sbAuthVerifyAdminSession();
+  if (verifiedAdmin) {
+    await enterAdminShell(verifiedAdmin);
   }
 }
 
