@@ -2,8 +2,24 @@
    Vietjet Travel — Shared Header, Footer, Cart Badge & Toast Notifications
    ========================================================================== */
 
+import { getStoredCustomerUser } from './customer-auth.js';
 import { getCartCount } from './db.js';
 import { escapeHTML, sanitizeSafeUrl } from './utils.js';
+
+function getMemberInitials(user) {
+  const src = (user.full_name || user.email || 'KH').trim();
+  const words = src.split(/\s+/).filter(Boolean);
+  if (words.length >= 2) return `${words[0][0]}${words[words.length - 1][0]}`.toUpperCase();
+  return src.slice(0, 2).toUpperCase();
+}
+
+function getMemberShortName(user) {
+  if (user.full_name) {
+    const words = user.full_name.trim().split(/\s+/);
+    return words.length > 2 ? words.slice(-2).join(' ') : user.full_name.trim();
+  }
+  return user.email.split('@')[0];
+}
 
 export function renderHeader(activePage = 'home') {
   const headerEl = document.getElementById('site-header');
@@ -28,6 +44,26 @@ export function renderHeader(activePage = 'home') {
       </nav>
 
       <div class="nav-actions">
+        ${(() => {
+          const member = getStoredCustomerUser();
+          if (member) {
+            return `
+              <a href="account.html" class="user-nav-btn user-nav-btn--signed-in ${activePage === 'account' ? 'is-active' : ''}" aria-label="Tài khoản của tôi">
+                <span class="user-nav-btn__avatar">${escapeHTML(getMemberInitials(member))}</span>
+                <span class="user-nav-btn__label">${escapeHTML(getMemberShortName(member))}</span>
+              </a>
+            `;
+          }
+          return `
+            <a href="login.html" class="user-nav-btn ${activePage === 'account' ? 'is-active' : ''}" aria-label="Đăng nhập tài khoản thành viên">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                <circle cx="12" cy="7" r="4"></circle>
+              </svg>
+              <span class="user-nav-btn__label">Đăng nhập</span>
+            </a>
+          `;
+        })()}
         <a href="cart.html" class="cart-btn ${activePage === 'cart' ? 'is-active' : ''}" aria-label="Giỏ hàng">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="9" cy="21" r="1"></circle>
@@ -86,6 +122,7 @@ export function renderFooter() {
             <a href="flights.html">Tìm chuyến bay</a>
             <a href="tours.html">Tour du lịch nổi bật</a>
             <a href="cart.html">Giỏ hàng & Đăng ký</a>
+            <a href="${getStoredCustomerUser() ? 'account.html' : 'login.html'}">Tài khoản thành viên</a>
             <a href="admin.html">Cổng Quản trị</a>
           </div>
         </div>

@@ -337,7 +337,7 @@ export async function sbDeleteWhere(table, filterQuery, { useAdminAuth = false }
 
 async function sbInvokeEdgeFunction(
   fnName,
-  { method = 'GET', query = '', body = null, requireAdminAuth = true } = {}
+  { method = 'GET', query = '', body = null, requireAdminAuth = true, customBearerToken = null } = {}
 ) {
   if (!isSupabaseConfigured()) {
     throw new Error('Hệ thống dữ liệu chưa sẵn sàng.');
@@ -356,6 +356,8 @@ async function sbInvokeEdgeFunction(
       throw new Error('Phiên đăng nhập Quản trị đã hết hạn. Vui lòng đăng nhập lại.');
     }
     headers.Authorization = `Bearer ${token}`;
+  } else if (customBearerToken) {
+    headers.Authorization = `Bearer ${customBearerToken}`;
   }
 
   if (body !== null) {
@@ -383,11 +385,12 @@ async function sbInvokeEdgeFunction(
   return data;
 }
 
-export async function sbCreateBookingOnline(payload) {
+export async function sbCreateBookingOnline(payload, { customerToken = null } = {}) {
   return sbInvokeEdgeFunction('create-booking', {
     method: 'POST',
     body: payload,
     requireAdminAuth: false,
+    customBearerToken: customerToken,
   });
 }
 

@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tài Khoản Của Tôi — Vietjet Travel</title>
+  <link rel="icon" type="image/jpeg" href="images/vietjet-logo.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/variables.css" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/pages.css" />
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <main>
+    <!-- Member Hero Banner -->
+    <section class="account-hero">
+      <div class="container account-hero__inner">
+        <div class="account-hero__profile">
+          <div class="account-avatar" id="account-avatar">KH</div>
+          <div>
+            <span class="badge badge--red" style="margin-bottom: 6px;">Thành viên Vietjet</span>
+            <h1 class="account-hero__name" id="account-display-name">Đang tải thông tin...</h1>
+            <p class="text-secondary" id="account-display-email" style="font-size: 0.92rem;"></p>
+          </div>
+        </div>
+
+        <div class="account-hero__actions">
+          <a href="flights.html" class="btn btn--primary btn--sm">✈ Tìm chuyến bay</a>
+          <a href="tours.html" class="btn btn--outline btn--sm">🗺 Khám phá Tour</a>
+          <button type="button" id="customer-logout-btn" class="btn btn--ghost btn--sm">🚪 Đăng xuất</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="container" style="padding-bottom: 56px;">
+      <!-- Horizontal Consumer Tabs -->
+      <div class="account-tabs" role="tablist" aria-label="Danh mục tài khoản">
+        <button type="button" class="account-tab is-active" data-account-tab="bookings" role="tab" aria-selected="true">
+          🎫 Đơn đặt chỗ của tôi <span class="account-tab__count" id="my-bookings-count">0</span>
+        </button>
+        <button type="button" class="account-tab" data-account-tab="profile" role="tab" aria-selected="false">
+          👤 Thông tin cá nhân
+        </button>
+        <button type="button" class="account-tab" data-account-tab="security" role="tab" aria-selected="false">
+          🔒 Đổi mật khẩu
+        </button>
+      </div>
+
+      <!-- TAB 1: MY BOOKINGS -->
+      <section id="account-panel-bookings" class="account-panel">
+        <div id="my-bookings-list" class="my-bookings-list">
+          <div class="loading-state">
+            <div class="spinner"></div>
+            <span>Đang tải lịch sử đặt chỗ của bạn...</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: PROFILE -->
+      <section id="account-panel-profile" class="account-panel hidden">
+        <div class="account-card" style="max-width: 640px;">
+          <h2 class="account-card__title">Thông Tin Hành Khách</h2>
+          <p class="text-secondary" style="font-size: 0.9rem; margin-bottom: 20px;">
+            Thông tin lưu tại đây sẽ tự động điền sẵn giúp bạn đặt chuyến bay &amp; tour nhanh chóng hơn.
+          </p>
+
+          <form id="customer-profile-form" class="auth-form" novalidate>
+            <div class="form-group">
+              <label for="prof-email" class="form-label">Email đăng nhập</label>
+              <input type="email" id="prof-email" class="form-control" disabled />
+            </div>
+
+            <div class="form-group">
+              <label for="prof-fullname" class="form-label">Họ và tên <span class="required">*</span></label>
+              <input type="text" id="prof-fullname" class="form-control" maxlength="100" required />
+            </div>
+
+            <div class="auth-form-row">
+              <div class="form-group">
+                <label for="prof-phone" class="form-label">Số điện thoại <span class="required">*</span></label>
+                <input type="tel" id="prof-phone" class="form-control" maxlength="20" placeholder="VD: 0912345678" required />
+              </div>
+
+              <div class="form-group">
+                <label for="prof-id-number" class="form-label">Số CCCD / Hộ chiếu</label>
+                <input type="text" id="prof-id-number" class="form-control" maxlength="20" placeholder="VD: 079095001234" />
+              </div>
+            </div>
+
+            <span class="form-error" id="profile-error-msg"></span>
+
+            <div>
+              <button type="submit" id="save-profile-btn" class="btn btn--primary">Lưu thay đổi</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- TAB 3: CHANGE PASSWORD -->
+      <section id="account-panel-security" class="account-panel hidden">
+        <div class="account-card" style="max-width: 520px;">
+          <h2 class="account-card__title">Đổi Mật Khẩu</h2>
+          <p class="text-secondary" style="font-size: 0.9rem; margin-bottom: 20px;">
+            Nên sử dụng mật khẩu mạnh từ 8 ký tự trở lên bao gồm chữ hoa, chữ thường và chữ số.
+          </p>
+
+          <form id="customer-password-form" class="auth-form" novalidate>
+            <div class="form-group">
+              <label for="cust-new-pass" class="form-label">Mật khẩu mới <span class="required">*</span></label>
+              <input type="password" id="cust-new-pass" class="form-control" minlength="8" maxlength="72" autocomplete="new-password" required />
+            </div>
+
+            <div class="form-group">
+              <label for="cust-confirm-pass" class="form-label">Nhập lại mật khẩu mới <span class="required">*</span></label>
+              <input type="password" id="cust-confirm-pass" class="form-control" minlength="8" maxlength="72" autocomplete="new-password" required />
+            </div>
+
+            <span class="form-error" id="cust-pass-error"></span>
+
+            <div>
+              <button type="submit" id="save-cust-pass-btn" class="btn btn--primary">Cập nhật mật khẩu</button>
+            </div>
+          </form>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer id="site-footer"></footer>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-wasm.js"></script>
+  <script type="module" src="js/pages/account.js"></script>
+</body>
+</html>

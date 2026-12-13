@@ -3,6 +3,10 @@
    ========================================================================== */
 
 import {
+  customerVerifySession,
+  ensureCustomerAccessToken,
+} from '../customer-auth.js';
+import {
   clearCartItems,
   createBookingOrder,
   initDB,
@@ -17,6 +21,7 @@ import { escapeHTML, formatDateVN, formatVND, sanitizeSafeUrl } from '../utils.j
 
 let currentCartRows = [];
 let isSubmitting = false;
+let signedInCustomer = null;
 
 function fetchCartRows() {
   return queryAll(`
@@ -317,6 +322,7 @@ function openSuccessModal({ bookingCode, emailResult }) {
     <div class="email-preview-box__body">${escapeHTML(emailResult.bodyPreview)}</div>
   `;
 
+  document.getElementById('modal-my-bookings-btn')?.classList.toggle('hidden', !signedInCustomer);
   modal.classList.remove('hidden');
 }
 
@@ -386,7 +392,8 @@ function bindEvents() {
         unit_price: Number(row.unit_price),
       }));
 
-      // 1. Commit booking FIRST on server (authoritative price computation + unique booking code)
+      // 1. Commit booking FIRST on server (attach verified customer token if signed in)
+      const customerToken = signedInCustomer ? await ensureCustomerAccessToken() : null;
       const order = await createBookingOrder({
         customerName: formData.name,
         customerEmail: formData.email,
@@ -394,6 +401,7 @@ function bindEvents() {
         customerIdNumber: formData.idNumber,
         notes: formData.notes,
         items: snapshotItems,
+        customerToken,
       });
 
       // 2. Immediately clear local cart after DB commit so retries never double-book
@@ -443,13 +451,51 @@ function bindEvents() {
   });
 }
 
+function applyMemberCheckoutState(customer) {
+  signedInCustomer = customer;
+  const banner = document.getElementById('member-checkout-banner');
+  if (!banner) return;
+
+  if (customer) {
+    const nameInput = document.getElementById('customer-name');
+    const emailInput = document.getElementById('customer-email');
+    const phoneInput = document.getElementById('customer-phone');
+    const idInput = document.getElementById('customer-id-number');
+
+    if (nameInput && !nameInput.value && customer.full_name) nameInput.value = customer.full_name;
+    if (emailInput && !emailInput.value && customer.email) emailInput.value = customer.email;
+    if (phoneInput && !phoneInput.value && customer.phone) phoneInput.value = customer.phone;
+    if (idInput && !idInput.value && customer.id_number) idInput.value = customer.id_number;
+
+    banner.innerHTML = `
+      <div class="member-autofill-banner">
+        <span>✓ Đang đặt chỗ với tài khoản <strong>${escapeHTML(customer.full_name || customer.email)}</strong></span>
+        <a href="account.html" style="color: var(--color-primary); font-weight: 700;">Tài khoản →</a>
+      </div>
+    `;
+  } else {
+    banner.innerHTML = `
+      <div style="font-size: 0.84rem; color: var(--color-text-secondary); background: var(--color-bg-muted); border: 1px solid var(--color-border); border-radius: var(--radius-sm); padding: 10px 12px;">
+        Đã có tài khoản thành viên?
+        <a href="login.html?redirect=cart.html" style="color: var(--color-primary); font-weight: 700;">Đăng nhập</a>
+        để tự động điền thông tin &amp; lưu lịch sử đơn hàng.
+      </div>
+    `;
+  }
+}
+
 async function init() {
   renderHeader('cart');
   renderFooter();
   bindEvents();
 
   try {
-    await initDB();
+    const [, customer] = await Promise.all([
+      initDB(),
+      customerVerifySession().catch(() => null),
+    ]);
+    applyMemberCheckoutState(customer);
+    renderHeader('cart');
     renderCart();
   } catch (err) {
     console.error(err);

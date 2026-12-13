@@ -833,22 +833,26 @@ export async function createBookingOrder({
   customerIdNumber,
   notes,
   items,
+  customerToken = null,
 }) {
   if (supabaseOnlineActive) {
     // Prices & titles are ALWAYS calculated authoritatively on the Supabase server
-    const result = await sbCreateBookingOnline({
-      customer_name: customerName,
-      customer_email: customerEmail,
-      customer_phone: customerPhone,
-      customer_id_number: customerIdNumber,
-      notes: notes || '',
-      items: items.map((item) => ({
-        item_type: item.item_type,
-        item_id: Number(item.item_id),
-        fare_class: item.fare_class ?? null,
-        quantity: Number(item.quantity),
-      })),
-    });
+    const result = await sbCreateBookingOnline(
+      {
+        customer_name: customerName,
+        customer_email: customerEmail,
+        customer_phone: customerPhone,
+        customer_id_number: customerIdNumber,
+        notes: notes || '',
+        items: items.map((item) => ({
+          item_type: item.item_type,
+          item_id: Number(item.item_id),
+          fare_class: item.fare_class ?? null,
+          quantity: Number(item.quantity),
+        })),
+      },
+      { customerToken }
+    );
 
     const bookingId = result?.id;
     const serverItems = Array.isArray(result?.items) ? result.items : items;

@@ -279,6 +279,21 @@ Deno.serve(async (req: Request) => {
       }
     }
 
+    // Optionally verify signed-in customer JWT so booking links to their "My Bookings" account
+    let verifiedUserId: string | null = null;
+    const authHeader = req.headers.get("Authorization") || "";
+    if (authHeader.startsWith("Bearer ")) {
+      const token = authHeader.slice(7).trim();
+      if (token.length > 20) {
+        const { data: userData } = await supabaseAdmin.auth.getUser(token);
+        const u = userData?.user;
+        const isBanned = Boolean(u?.banned_until && new Date(u.banned_until).getTime() > Date.now());
+        if (u && !isBanned) {
+          verifiedUserId = u.id;
+        }
+      }
+    }
+
     // Generate unique booking code and insert booking header
     let insertedBooking: { id: number; booking_code: string; created_at: string } | null = null;
     for (let attempt = 0; attempt < 3; attempt += 1) {
@@ -295,6 +310,7 @@ Deno.serve(async (req: Request) => {
           total_amount: serverTotalAmount,
           sender_email: SENDER_EMAIL,
           email_status: "pending",
+          user_id: verifiedUserId,
         })
         .select("id, booking_code, created_at")
         .single();

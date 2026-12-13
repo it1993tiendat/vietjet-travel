@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Đăng Nhập &amp; Tạo Tài Khoản — Vietjet Travel</title>
+  <link rel="icon" type="image/jpeg" href="images/vietjet-logo.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/variables.css" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/pages.css" />
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <main class="auth-page-main">
+    <div class="container">
+      <div class="auth-split">
+        <!-- Left: Travel Member Showcase -->
+        <section class="auth-showcase" aria-label="Quyền lợi thành viên Vietjet">
+          <img
+            src="images/vietjet-tiep-viet-1.jpg"
+            alt="Hành trình cùng Vietjet"
+            class="auth-showcase__img"
+          />
+          <div class="auth-showcase__overlay" aria-hidden="true"></div>
+
+          <div class="auth-showcase__content">
+            <span class="auth-showcase__badge">✈ Thành viên Vietjet Travel</span>
+            <h1 class="auth-showcase__title">
+              Đăng nhập để quản lý <span>mọi chuyến bay &amp; tour</span> của bạn
+            </h1>
+            <p class="auth-showcase__desc">
+              Trở thành thành viên để đặt vé nhanh hơn, lưu sẵn thông tin hành khách và tra cứu toàn bộ lịch sử hành trình chỉ với một chạm.
+            </p>
+
+            <div class="auth-perks">
+              <div class="auth-perk">
+                <span class="auth-perk__icon">⚡</span>
+                <div>
+                  <strong>Đặt vé siêu tốc</strong>
+                  <p>Tự động điền họ tên, SĐT, CCCD/Hộ chiếu khi thanh toán giỏ hàng.</p>
+                </div>
+              </div>
+              <div class="auth-perk">
+                <span class="auth-perk__icon">🎫</span>
+                <div>
+                  <strong>Lưu trữ mã đặt chỗ</strong>
+                  <p>Xem lại toàn bộ vé máy bay &amp; tour du lịch đã đăng ký bất cứ lúc nào.</p>
+                </div>
+              </div>
+              <div class="auth-perk">
+                <span class="auth-perk__icon">✉</span>
+                <div>
+                  <strong>Thông báo xác nhận nhanh</strong>
+                  <p>Nhận đầy đủ thông tin hành trình trực tiếp qua email cá nhân.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Right: Login & Register Card -->
+        <section class="auth-card" aria-label="Biểu mẫu tài khoản khách hàng">
+          <div class="auth-tabs" role="tablist" aria-label="Chuyển đổi đăng nhập và đăng ký">
+            <button
+              type="button"
+              id="tab-btn-login"
+              class="auth-tab is-active"
+              role="tab"
+              aria-selected="true"
+              aria-controls="panel-login"
+            >
+              Đăng nhập
+            </button>
+            <button
+              type="button"
+              id="tab-btn-register"
+              class="auth-tab"
+              role="tab"
+              aria-selected="false"
+              aria-controls="panel-register"
+            >
+              Tạo tài khoản
+            </button>
+          </div>
+
+          <!-- PANEL 1: LOGIN -->
+          <div id="panel-login" class="auth-panel" role="tabpanel" aria-labelledby="tab-btn-login">
+            <div class="auth-card__head">
+              <h2 class="auth-card__title">Chào mừng bạn trở lại</h2>
+              <p class="text-secondary" style="font-size: 0.9rem;">
+                Đăng nhập tài khoản thành viên để tiếp tục hành trình cùng Vietjet.
+              </p>
+            </div>
+
+            <form id="customer-login-form" class="auth-form" novalidate>
+              <div class="form-group">
+                <label for="login-email" class="form-label">Email <span class="required">*</span></label>
+                <input
+                  type="email"
+                  id="login-email"
+                  class="form-control"
+                  maxlength="150"
+                  placeholder="VD: nguyenvanan@gmail.com"
+                  autocomplete="email"
+                  required
+                />
+              </div>
+
+              <div class="form-group">
+                <label for="login-password" class="form-label">Mật khẩu <span class="required">*</span></label>
+                <div class="password-field">
+                  <input
+                    type="password"
+                    id="login-password"
+                    class="form-control"
+                    maxlength="72"
+                    placeholder="Nhập mật khẩu của bạn"
+                    autocomplete="current-password"
+                    required
+                  />
+                  <button type="button" class="password-toggle-btn" data-toggle-pass="login-password" aria-label="Hiện hoặc ẩn mật khẩu">
+                    Hiện
+                  </button>
+                </div>
+              </div>
+
+              <span class="form-error" id="login-error-msg"></span>
+
+              <button type="submit" id="login-submit-btn" class="btn btn--primary btn--lg btn--full">
+                Đăng nhập
+              </button>
+            </form>
+
+            <p class="auth-switch-note">
+              Chưa có tài khoản thành viên?
+              <button type="button" class="auth-inline-link" id="go-to-register-btn">Tạo tài khoản ngay</button>
+            </p>
+          </div>
+
+          <!-- PANEL 2: REGISTER -->
+          <div id="panel-register" class="auth-panel hidden" role="tabpanel" aria-labelledby="tab-btn-register">
+            <div class="auth-card__head">
+              <h2 class="auth-card__title">Tạo tài khoản mới</h2>
+              <p class="text-secondary" style="font-size: 0.9rem;">
+                Đăng ký miễn phí chỉ trong 30 giây để tận hưởng tiện ích đặt vé &amp; tour.
+              </p>
+            </div>
+
+            <form id="customer-register-form" class="auth-form" novalidate>
+              <div class="form-group">
+                <label for="reg-fullname" class="form-label">Họ và tên <span class="required">*</span></label>
+                <input
+                  type="text"
+                  id="reg-fullname"
+                  class="form-control"
+                  maxlength="100"
+                  placeholder="VD: Nguyễn Văn An"
+                  autocomplete="name"
+                  required
+                />
+              </div>
+
+              <div class="auth-form-row">
+                <div class="form-group">
+                  <label for="reg-email" class="form-label">Email <span class="required">*</span></label>
+                  <input
+                    type="email"
+                    id="reg-email"
+                    class="form-control"
+                    maxlength="150"
+                    placeholder="VD: khachhang@gmail.com"
+                    autocomplete="email"
+                    required
+                  />
+                </div>
+
+                <div class="form-group">
+                  <label for="reg-phone" class="form-label">Số điện thoại <span class="required">*</span></label>
+                  <input
+                    type="tel"
+                    id="reg-phone"
+                    class="form-control"
+                    maxlength="20"
+                    placeholder="VD: 0912345678"
+                    autocomplete="tel"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="reg-id-number" class="form-label">Số CCCD / Hộ chiếu (tùy chọn)</label>
+                <input
+                  type="text"
+                  id="reg-id-number"
+                  class="form-control"
+                  maxlength="20"
+                  placeholder="Lưu sẵn để điền nhanh khi đặt vé"
+                />
+              </div>
+
+              <div class="auth-form-row">
+                <div class="form-group">
+                  <label for="reg-password" class="form-label">Mật khẩu <span class="required">*</span></label>
+                  <div class="password-field">
+                    <input
+                      type="password"
+                      id="reg-password"
+                      class="form-control"
+                      minlength="8"
+                      maxlength="72"
+                      placeholder="Tối thiểu 8 ký tự"
+                      autocomplete="new-password"
+                      required
+                    />
+                    <button type="button" class="password-toggle-btn" data-toggle-pass="reg-password" aria-label="Hiện hoặc ẩn mật khẩu">
+                      Hiện
+                    </button>
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label for="reg-password-confirm" class="form-label">Nhập lại mật khẩu <span class="required">*</span></label>
+                  <input
+                    type="password"
+                    id="reg-password-confirm"
+                    class="form-control"
+                    minlength="8"
+                    maxlength="72"
+                    placeholder="Xác nhận mật khẩu"
+                    autocomplete="new-password"
+                    required
+                  />
+                </div>
+              </div>
+
+              <span class="form-error" id="register-error-msg"></span>
+
+              <button type="submit" id="register-submit-btn" class="btn btn--primary btn--lg btn--full">
+                Tạo tài khoản thành viên
+              </button>
+            </form>
+
+            <p class="auth-switch-note">
+              Đã có tài khoản?
+              <button type="button" class="auth-inline-link" id="go-to-login-btn">Đăng nhập ngay</button>
+            </p>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer id="site-footer"></footer>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-wasm.js"></script>
+  <script type="module" src="js/pages/login.js"></script>
+</body>
+</html>
